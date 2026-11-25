@@ -203,3 +203,14 @@ table.fin-ust{min-width:460px}
 form.fin-wform{flex-wrap:wrap}
 form.fin-wform input{flex:1 1 100%;width:100%;font-size:15px;height:38px}
 form.fin-wform button[type="submit"]{flex:1}
+/* słowa → kategorie */
+.fin-sl-info{margin:0 0 10px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.fin-sl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.fin-slc{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 11px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;background:var(--surface)}
+.fin-slc i{font-style:normal;color:var(--muted)}
+.fin-slc button{border:0;background:none;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;padding:0 4px}
+.fin-slc button:hover{color:var(--bad,#d64545)}
+form.fin-sladd{display:flex;flex-wrap:wrap;gap:6px}
+form.fin-sladd input,form.fin-sladd select{height:36px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:var(--r-sm);padding:0 10px;font-size:13.5px}
+form.fin-sladd input{flex:1 1 160px;min-width:0}
+form.fin-sladd button{height:36px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);padding:0 16px;font-weight:600;font-size:13px;cursor:pointer}

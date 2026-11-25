@@ -47,7 +47,10 @@ const finR = v => Math.round((+v||0)*100)/100;
 function finCeleNorm(v){ let L=v.skCele; if(typeof L==='string'){ try{ L=JSON.parse(L); }catch(e){ L=null; } }
   if(!Array.isArray(L)) L=finR(v.skCel)>0?[{id:'c1', n:v.skNa, k:v.skCel}]:[];   /* stary pojedynczy cel */
   return L.filter(c=>c&&finR(c.k)>0).slice(0,12).map((c,i)=>({id:String(c.id||'c'+(i+1)), n:String(c.n||'').slice(0,40), k:finR(c.k)})); }
-const finCfgNorm = (v={}) => ({od:finIso(v.od)?v.od:todayISO(), sg:finR(v.sg), so:finR(v.so), ss:Math.max(0,finR(v.ss)), skCele:finCeleNorm(v), zak:v.zak!==false, sub:v.sub!==false, u:+v.u||0});
+const finCfgNorm = (v={}) => ({od:finIso(v.od)?v.od:todayISO(), sg:finR(v.sg), so:finR(v.so), ss:Math.max(0,finR(v.ss)), skCele:finCeleNorm(v), slowa:finSlowaNorm(v.slowa), zak:v.zak!==false, sub:v.sub!==false, u:+v.u||0});
+/* słowa → kategorie (szybkie dodawanie w wyszukiwarce, js/36): [{w słowo/fraza małymi literami, kat}]; w Arkuszu jako tekst JSON */
+function finSlowaNorm(L){ if(typeof L==='string'){ try{ L=JSON.parse(L); }catch(e){ L=[]; } } if(!Array.isArray(L)) return [];
+  const byl=new Set(); return L.map(x=>({w:String(x&&x.w||'').trim().toLowerCase().slice(0,40), kat:String(x&&x.kat||'').slice(0,40)})).filter(x=>x.w&&x.kat&&!byl.has(x.w)&&byl.add(x.w)).slice(0,200); }
 /* cele z podziałem skarbonki po kolei: ma = ile z celu już jest, pct, brak */
 function finSkCele(skarb){ let rest=Math.max(0,skarb); return FIN.cfg.skCele.map(c=>{ const ma=Math.min(rest,c.k); rest=finR(rest-ma); return {...c, ma, brak:finR(c.k-ma), pct:Math.min(100,ma/c.k*100)}; }); }
 const finONorm = (id,v={}) => { const t=FIN_TYP[v.t]?v.t:'wyd', k=t==='skb'?'oszcz':(FIN_KONTA[v.k]?v.k:'glowne'), s=+v.sk||0;
@@ -63,7 +66,7 @@ try{ const s=JSON.parse(store.get('finStale','null')); if(Array.isArray(s)) FIN.
 const saveFin = () => { store.set('finOps', JSON.stringify(FIN.ops)); store.set('finCfg', JSON.stringify(FIN.cfg)); store.set('finStale', JSON.stringify(FIN.stale)); };
 const finPushS = x => { const {id,...d}=x; cloud(db=>db.collection('finStale').doc(id).set(d)); };
 const finPushO = x => { const {id,...d}=x; cloud(db=>db.collection('finOps').doc(id).set(d)); };
-const finPushCfg = () => cloud(db=>db.collection('finCfg').doc('cfg').set({...FIN.cfg, skCele:JSON.stringify(FIN.cfg.skCele)}));
+const finPushCfg = () => cloud(db=>db.collection('finCfg').doc('cfg').set({...FIN.cfg, skCele:JSON.stringify(FIN.cfg.skCele), slowa:JSON.stringify(FIN.cfg.slowa)}));
 
 let finM = false;                                   /* czy okienko jest otwarte */
 let finOkres = FIN_OKRES[store.get('finOkres','d')] ? store.get('finOkres','d') : 'd';
@@ -255,8 +258,21 @@ function finModalHtml(){
       <section class="bk-sec"><h3>Historia</h3>${hist}</section>
       <section class="bk-sec"><h3>Kategorie</h3>${kat}</section>
     </div>
+    <section class="bk-sec"><h3>Słowa → kategorie</h3>${finSlowaHtml()}</section>
     <section class="bk-sec"><h3>Konta</h3>${ust}</section>`;
 }
+/* ——— słowa przypisane do kategorii (szybkie dodawanie w wyszukiwarce) ——— */
+function finSlowaHtml(){
+  const L=FIN.cfg.slowa, opt=[...new Set([...FIN_KAT_WYD,...FIN_KAT_WPL])].map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  return `<p class="fin-sl-info">Wpis w wyszukiwarce (Ctrl+K), np. „mpk 4,20”, trafia do przypisanej kategorii. Sama kwota bez opisu, np. „12 zł”, idzie do <b>Jedzenia</b>. Słowo łapie też dłuższe formy: „pizz” złapie pizzę i pizzerię.</p>
+    ${L.length?`<div class="fin-sl">${L.map(x=>`<span class="fin-slc"><b>${esc(x.w)}</b><i>→</i>${esc(x.kat)}<button type="button" data-finsl="${esc(x.w)}" aria-label="Usuń ${esc(x.w)}">×</button></span>`).join('')}</div>`:''}
+    <form class="fin-sladd"><input name="w" placeholder="Słowo, np. mpk" maxlength="40" autocomplete="off" aria-label="Słowo" required><select name="kat" aria-label="Kategoria">${opt}</select><button type="submit">Przypisz</button></form>`;
+}
+document.addEventListener('submit', e=>{ const f=e.target; if(!f.matches||!f.matches('form.fin-sladd')) return; e.preventDefault();
+  const w=String(f.w.value).trim().toLowerCase(), kat=f.kat.value; if(!w) return;
+  finUpdCfg(c=>{ c.slowa=[{w,kat}, ...c.slowa.filter(x=>x.w!==w)]; });
+  setTimeout(()=>{ const i=$('form.fin-sladd [name="w"]'); i&&i.focus(); },0); });
+document.addEventListener('click', e=>{ const b=e.target.closest&&e.target.closest('[data-finsl]'); if(!b) return; const w=b.dataset.finsl; finUpdCfg(c=>{ c.slowa=c.slowa.filter(x=>x.w!==w); }); });
 /* ——— przelew między kontami (przycisk na kafelku konta) ——— */
 const FIN_SZYBKIE = [50, 100, 200, 500];   /* kwoty na jedno kliknięcie */
 /* skarbonka przy przelewie: główne → oszcz. „do skarbonki” (finPrzSk), oszcz. → główne „ze skarbonki” (finPrzSkO) */

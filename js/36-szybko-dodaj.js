@@ -8,8 +8,8 @@
    „pt oddać projekt”, „15.11 …”, „za 3 dni …”, „w środę o 8 …”
    „cokolwiek”                     → zadanie bez terminu albo nowa notatka
    Kategoria wydatku: 1) wpisana wprost („bilet 4 zł #studia” albo słowo „transport”),
-   2) jak przy ostatnim wpisie o tym samym pierwszym słowie (więc poprawka w Finansach „uczy”),
-   3) słowa-klucze SD_KAT (początek słowa: „rogal” = rogalik), 4) Inne.
+   1b) twoje słowa z Finansów („Słowa → kategorie”, FIN.cfg.slowa), 2) jak przy ostatnim wpisie o tym samym pierwszym słowie (więc poprawka w Finansach „uczy”),
+   3) słowa-klucze SD_KAT (początek słowa: „rogal” = rogalik), 4) Inne; sama kwota bez opisu → Jedzenie.
    sdAnaliza(tekst) rozbiera wpis, sdAkcje(tekst) zwraca listę propozycji dla wyszukiwarki
    (js/22-wyszukiwarka.js pokazuje je na liście; Enter wykonuje pierwszą).
    ════════════════════════════════════════════════════════════════════════ */
@@ -17,7 +17,7 @@
 const SD_KAT = {
   Jedzenie:'kawa kawy latte cappuc espresso herbat obiad sniadan kolacj lunch jedzen pizz kebab burger frytk hot dog hotdog sushi ramen pierog zapiekan nalesnik gofr lody lod rogal croissant drozdzowk paczek paczk bulk chleb bagiet kanapk sandwich salat zupa makaron ryz jogurt mleko ser szynk jajk owoc banan jablk warzyw slodycz czekolad baton chips cukierk ciast tort piekarn cukiern stolowk bar mleczny biedronk lidl zabk zabka kaufland auchan carrefour dino netto stokrot lewiatan spozyw mcdonald kfc subway starbucks costa glovo pyszne uber eats wolt woda napoj sok cola pepsi redbull energet monster',
   Transport:'bilet paliw tankow benzyn diesel lpg orlen bp shell circle moya bolt uber taxi taksow freenow pkp intercity polregio koleje pociag autobus bus tramwaj bkm komunikac flixbus mpk hulajnog rower parking oplat autostrad myjni wymiana opon mechanik przeglad ubezpiecz oc',
-  Mieszkanie:'czynsz akademik akademika najem wynajem prad internet gaz woda za rachun pralni pranie srodki czystosci',
+  Mieszkanie:'czynsz akademik akademika najem wynajem prad internet gaz woda rachun pralni pranie srodki czystosci',
   Studia:'ksero xero druk wydruk ploter plotow skan ksiazk skrypt podrecznik legitymac indeks zeszyt dlugopis olowek notes kalkulator przybory czesne wpisowe warunek egzamin konferenc',
   Rozrywka:'kino film piwo piwa wodka alkohol wino drink gra gry steam epic playstation xbox wot gold premium impreza bar klub pub dyskotek netflix spotify youtube disney hbo max koncert festiwal bilard kregl bowling escape room teatr muzeum',
   Zakupy:'ubran buty kurtk koszul spodni bluz skarpet allegro amazon temu aliexpress zalando rossmann hebe kosmetyk szampon perfum apteka lek witamin fryzjer barber silowni karnet suplement bialko kreatyn elektron telefon sluchawk ladowark kabel prezent' };
@@ -60,9 +60,12 @@ function sdAnaliza(tekst){
   const k=' '+sdK(opis)+' '; let kat='', skad='';
   if(/ (stypendium|wyplata|pensja|przelew od|od rodzicow|zwrot|premia) /.test(k)) typ='wpl';
   if(typ==='wpl') kat=/stypendium/.test(k)?'Stypendium':/rodzic|mama|tata/.test(k)?'Od rodziców':/wyplata|pensja|praca|premia/.test(k)?'Praca':'Inne';
-  else kat=(Object.entries(SD_KAT).find(([n,sl])=>sl.split(' ').some(w=>k.includes(' '+w)))||['Inne'])[0];
+  else kat=!opis?'Jedzenie':(Object.entries(SD_KAT).find(([n,sl])=>sl.split(' ').some(w=>k.includes(' '+w)))||['Inne'])[0];   /* sama kwota → Jedzenie */
   /* nauka z historii: jeśli już kiedyś zapisałeś „rogalik” (i np. poprawiłeś kategorię w Finansach) — weź tamtą */
   const hist=sdZHistorii(opis, typ); if(hist){ kat=hist; skad='jak ostatnio'; }
+  /* twoje słowa (Finanse → „Słowa → kategorie”) wygrywają z historią i listą wbudowaną */
+  const moje=typeof FIN!=='undefined'&&FIN.cfg.slowa?FIN.cfg.slowa.find(x=>k.includes(' '+sdK(x.w))):null;
+  if(moje){ kat=moje.kat; skad='twoje słowo „'+moje.w+'”'; if(FIN_KAT_WPL.includes(moje.kat)&&!FIN_KAT_WYD.includes(moje.kat)) typ='wpl'; }
   if(katWprost){ kat=katWprost; skad=''; if(FIN_KAT_WPL.includes(katWprost)&&!FIN_KAT_WYD.includes(katWprost)) typ='wpl'; }
   return {kwota, typ, kat, opis, due, tm, skad};
 }
