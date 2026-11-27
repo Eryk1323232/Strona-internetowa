@@ -46,7 +46,10 @@ const finIso = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
 const finR = v => Math.round((+v||0)*100)/100;
 function finCeleNorm(v){ let L=v.skCele; if(typeof L==='string'){ try{ L=JSON.parse(L); }catch(e){ L=null; } }
   if(!Array.isArray(L)) L=finR(v.skCel)>0?[{id:'c1', n:v.skNa, k:v.skCel}]:[];   /* stary pojedynczy cel */
-  return L.filter(c=>c&&finR(c.k)>0).slice(0,12).map((c,i)=>({id:String(c.id||'c'+(i+1)), n:String(c.n||'').slice(0,40), k:finR(c.k)})); }
+  return L.filter(c=>c&&finR(c.k)>0).slice(0,12).map((c,i)=>({id:String(c.id||'c'+(i+1)), n:String(c.n||'').slice(0,40), k:finR(c.k), l:finLink(c.l)})); }
+/* link przy celu (np. do produktu w sklepie): tylko http(s) */
+const finLink = v => { const t=String(v||'').trim(); if(!t) return ''; const u=/^https?:\/\//i.test(t)?t:'https://'+t; try{ const x=new URL(u); return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x.href.slice(0,500):''; }catch(e){ return ''; } };
+const finLinkBtn = (l, cls='') => l?`<a class="fin-link ${cls}" href="${esc(l)}" target="_blank" rel="noopener noreferrer" title="${esc(l)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.9.9M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8a3 3 0 0 0 4.2 4.2l.9-.9"/></svg>${esc(new URL(l).hostname.replace(/^www\./,''))}</a>`:'';
 const finCfgNorm = (v={}) => ({od:finIso(v.od)?v.od:todayISO(), sg:finR(v.sg), so:finR(v.so), ss:Math.max(0,finR(v.ss)), skCele:finCeleNorm(v), slowa:finSlowaNorm(v.slowa), zak:v.zak!==false, sub:v.sub!==false, u:+v.u||0});
 /* słowa → kategorie (szybkie dodawanie w wyszukiwarce, js/36): [{w słowo/fraza małymi literami, kat}]; w Arkuszu jako tekst JSON */
 function finSlowaNorm(L){ if(typeof L==='string'){ try{ L=JSON.parse(L); }catch(e){ L=[]; } } if(!Array.isArray(L)) return [];
@@ -364,7 +367,7 @@ const finIleL = (n,a,b,c) => n===1?a:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?b
 function finSkCell(F){ const L=finSkCele(F.skarb), nr=L.findIndex(c=>c.brak>0.004), c=nr<0?L[L.length-1]:L[nr];   /* bieżący = pierwszy nieosiągnięty */
   return `<div class="cell fin-acc fin-skc${finPrz==='sk'?' open':''}"><span class="label">Skarbonka${c&&c.n?' · '+esc(c.n):''}</span><span class="big">${fmt(F.skarb,2)}<small>zł</small></span>
     ${c?`<div class="fin-skbar" title="${fmt(c.pct,0)} % celu"><i style="width:${c.pct.toFixed(1)}%"></i></div><p>${nr<0?`<span class="ic-ok">${icn('cel')} ${L.length>1?'wszystkie cele osiągnięte':'cel osiągnięty'}</span>`:`${L.length>1?`cel ${nr+1} z ${L.length} · `:''}${fmt(c.pct,0)} % z ${fmt(c.k,0)} zł · brakuje ${fmt(c.brak,2)} zł`}</p>`:''}
-    <p>${finSign(F.skMies)} zł w tym miesiącu</p>${finSkPanel(F)}</div>`; }
+    <p>${finSign(F.skMies)} zł w tym miesiącu</p>${finSkPanel(F)}${c&&c.l?finLinkBtn(c.l,'fin-link-tile'):''}</div>`; }
 function finSkPanel(F){
   const msg=finPrzMsg&&finPrzMsg.k==='sk'?`<div class="fin-pmsg">${esc(finPrzMsg.txt)}<button type="button" data-finundo="${esc(finPrzMsg.id)}">Cofnij</button></div>`:'';
   if(finPrz!=='sk') return `${msg}<button type="button" class="fin-pbtn" data-finprz="sk">Odłóż / wyjmij</button>`;
@@ -393,6 +396,7 @@ function finSkHtml(F){
       ${Cele.length?`<ul class="fin-cl">${Cele.map((c,i)=>{ const kt=kiedy(c); return `<li class="fin-ci${c.brak<=0.004?' ok':''}"><span class="fin-cnr">${i+1}</span>
         <div class="fin-cm"><div class="fin-cr"><input class="g-in g-txt fin-cn" data-skcel="${esc(c.id)}|n" value="${esc(c.n)}" placeholder="na co? np. wakacje" maxlength="40" aria-label="Nazwa celu ${i+1}">
             <span class="fin-ck"><input class="g-in g-num" inputmode="decimal" data-skcel="${esc(c.id)}|k" value="${fmt(c.k,2).replace(/[\s\u00a0]/g,'').replace(/,00$/,'')}" aria-label="Kwota celu ${i+1}"><span>zł</span></span></div>
+          <div class="fin-cl-row"><input class="g-in g-txt fin-cln" data-skcel="${esc(c.id)}|l" value="${esc(c.l)}" placeholder="wklej link, np. do sklepu (opcjonalnie)" inputmode="url" autocomplete="off" aria-label="Link celu ${i+1}">${finLinkBtn(c.l)}</div>
           <div class="fin-skbar"><i style="width:${c.pct.toFixed(1)}%"></i></div>
           <p>${c.brak<=0.004?`<span class="ic-ok">${icn('cel')} osiągnięty</span>`:`${fmt(c.ma,2)} z ${fmt(c.k,2)} zł (${fmt(c.pct,0)} %) · brakuje ${fmt(c.brak,2)} zł${kt?' · w tym tempie '+kt:''}`}</p></div>
         <div class="fin-cb"><button type="button" class="uk-ik" data-skcelact="up|${esc(c.id)}" aria-label="Cel ${i+1} wyżej" title="Wyżej (ważniejszy)"${i?'':' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
@@ -483,7 +487,7 @@ document.addEventListener('submit', e=>{
 document.addEventListener('change', e=>{
   const el=e.target;
   if(el.dataset && el.dataset.skcel){ const [id,f]=el.dataset.skcel.split('|'), v=el.value;   /* edycja celu skarbonki */
-    return void setTimeout(()=>finUpdCfg(c=>{ c.skCele=c.skCele.map(x=>{ if(x.id!==id) return x; if(f==='n') return {...x, n:String(v).trim()}; const n=bkNum(v); return (!isNaN(n)&&n>0)?{...x, k:n}:x; }); }),0); }
+    return void setTimeout(()=>finUpdCfg(c=>{ c.skCele=c.skCele.map(x=>{ if(x.id!==id) return x; if(f==='n') return {...x, n:String(v).trim()}; if(f==='l') return {...x, l:finLink(v)}; const n=bkNum(v); return (!isNaN(n)&&n>0)?{...x, k:n}:x; }); }),0); }
   if(el.name==='t' && el.closest('form.fin-add')){ finTyp=el.value; store.set('finTyp',finTyp); const fm=el.closest('form'); fm.dataset.t=finTyp; fm.kat.innerHTML=finKatOpts(finTyp); return; }
   if(el.dataset && el.dataset.finsk){ store.set(el.dataset.finsk, el.checked?'1':'0'); return finRender(); }
   const key=el.dataset&&el.dataset.fn; if(!key) return;
