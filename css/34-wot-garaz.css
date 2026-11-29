@@ -79,3 +79,7 @@
   .ga-tb{min-width:44px;padding:6px}
 }
 .exp-t .th-hint{display:inline-grid;place-items:center;width:14px;height:14px;margin-left:3px;border-radius:50%;border:1px solid currentColor;font-size:9px;opacity:.6;cursor:help}
+/* filtr rodzaju: wszystkie / zwykłe / premium i specjalne */
+.ga-rodz{display:inline-flex;align-items:center;gap:2px;height:42px;padding:3px;border:1px solid var(--line);border-radius:999px;align-self:flex-end}
+.ga-rodz button{height:100%;padding:0 13px;border-radius:999px;white-space:nowrap}
+.ga-rodz button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
