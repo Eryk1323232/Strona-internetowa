@@ -56,6 +56,13 @@ function gaZapiszCene(id, cena){
 const gaWer = x => /weryfikuj|popraw/i.test(x.st);
 /* premium / specjalne: kupowane za złoto, nagrody i inne bez ceny w kredytach (tier I — darmowe startowe — to zwykłe) */
 const gaPrem = x => x.cz>0 || /premium|nagrod|specjal|kolekcj/i.test(x.st) || (x.ck<=0 && x.tier>1);
+/* tiery w filtrze: kilka naraz, zapisane jako tekst „2,3,4,5” ('' = wszystkie) */
+const gaTL = () => String(gaF.tier||'').split(',').map(Number).filter(t=>t>0).sort((a,b)=>a-b);
+const gaTierOk = x => { const L=gaTL(); return !L.length || L.includes(x.tier); };
+function gaTierOpis(){ const L=gaTL(); if(!L.length) return '';
+  const zakr=L.length>2 && L.every((t,i)=>!i||t===L[i-1]+1);
+  return (L.length>1?'tiery ':'tier ')+(zakr?GA_RZ[L[0]]+'–'+GA_RZ[L[L.length-1]]:L.map(t=>GA_RZ[t]||t).join(', ')); }
+let gaTOst=null;   /* ostatnio kliknięty tier — do zaznaczania zakresu z Shiftem */
 const gaRodzOk = x => !gaF.rodz || (gaF.rodz==='prem' ? gaPrem(x) : !gaPrem(x));
 
 let GA=[], GA_ST=null;
@@ -91,7 +98,7 @@ const gaMinOdOst = () => { const t=+store.get('gaOstOdsw','0'); return t?(Date.n
 /* ——— widok ——— */
 function gaFiltruj(){
   const q=gaF.q.trim().toLowerCase();
-  const L=gaLista().filter(x=>(!gaF.tier||x.tier===+gaF.tier) && (!gaF.nac||x.nac===gaF.nac) && (!gaF.typ||x.typ===gaF.typ) && gaRodzOk(x)
+  const L=gaLista().filter(x=>gaTierOk(x) && (!gaF.nac||x.nac===gaF.nac) && (!gaF.typ||x.typ===gaF.typ) && gaRodzOk(x)
     && (!gaF.wer||gaWer(x)) && (!q||x.n.toLowerCase().includes(q)));
   const k=gaF.sort, d=gaF.dir;
   const val = x => k==='n'?x.n : k==='nac'?x.nac : k==='typ'?x.typ : k==='w'?x.w : k==='b'?x.b : k==='wr'?(x.wr??-1) : x.tier;
@@ -154,8 +161,8 @@ function grHtml(){
   const naTier={}; GL.filter(gaRodzOk).forEach(x=>{ naTier[x.tier]=(naTier[x.tier]||0)+1; });
   const tiery=[1,2,3,4,5,6,7,8,9,10,11].filter(t=>t<=10||naTier[t]);
   /* wartość: bez filtrów — cały garaż; z filtrem (tier, nacja, typ, rodzaj, do weryfikacji) — tylko pasujące czołgi */
-  const wF=GL.filter(x=>(!gaF.tier||x.tier===+gaF.tier) && (!gaF.nac||x.nac===gaF.nac) && (!gaF.typ||x.typ===gaF.typ) && gaRodzOk(x) && (!gaF.wer||gaWer(x)));
-  const filtr=[gaF.tier&&('tier '+(GA_RZ[gaF.tier]||gaF.tier)), gaF.rodz&&(gaF.rodz==='prem'?'premium/specjalne':'zwykłe'), gaF.nac, gaF.typ, gaF.wer&&'do weryfikacji'].filter(Boolean);
+  const wF=GL.filter(x=>gaTierOk(x) && (!gaF.nac||x.nac===gaF.nac) && (!gaF.typ||x.typ===gaF.typ) && gaRodzOk(x) && (!gaF.wer||gaWer(x)));
+  const filtr=[gaTierOpis(), gaF.rodz&&(gaF.rodz==='prem'?'premium/specjalne':'zwykłe'), gaF.nac, gaF.typ, gaF.wer&&'do weryfikacji'].filter(Boolean);
   const suma=wF.reduce((a,x)=>a+x.w,0), wer=GL.filter(gaWer).length, dop=GL.filter(x=>x.wg==='TAK (ręcznie)').length;
   const recz=GL.filter(x=>x.st==='Ręcznie').length;
   const nacje=[...new Set(GA.map(x=>x.nac).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pl'));
@@ -169,10 +176,10 @@ function grHtml(){
       <div class="cell"><span class="label">Do weryfikacji</span><span class="big wz-big">${wer}</span><p>premium, nagrody — bez wyceny</p></div>
       <div class="cell"><span class="label">Ceny ręczne</span><span class="big wz-big">${recz}</span><p>wpisane przez Ciebie</p></div></div>
     <div class="ga-tiery" role="group" aria-label="Liczba czołgów na tier (kliknij, żeby filtrować)">
-      ${tiery.map(t=>`<button type="button" class="ga-tb${String(gaF.tier)===String(t)?' on':''}" data-gatier="${t}" ${naTier[t]?'':'disabled'}><span>${GA_RZ[t]}</span><b>${naTier[t]||0}</b></button>`).join('')}</div>
+      ${tiery.map(t=>`<button type="button" class="ga-tb${gaTL().includes(t)?' on':''}" data-gatier="${t}" aria-pressed="${gaTL().includes(t)}" title="Klik: dodaj/usuń tier · Shift+klik: zaznacz zakres" ${naTier[t]?'':'disabled'}><span>${GA_RZ[t]}</span><b>${naTier[t]||0}</b></button>`).join('')}</div>
     <div class="ga-filtr">
       <label class="wz-f ga-fq"><span class="label">Nazwa</span><input type="search" data-gaf="q" value="${esc(gaF.q)}" placeholder="szukaj czołgu" autocomplete="off"></label>
-      <label class="wz-f"><span class="label">Tier</span><select data-gaf="tier">${opt('','Wszystkie',gaF.tier)}${tiery.map(t=>opt(t,GA_RZ[t],gaF.tier)).join('')}</select></label>
+      <label class="wz-f"><span class="label">Tier</span><select data-gaf="tier">${opt('','Wszystkie',gaF.tier)}${gaTL().length>1?opt(gaF.tier,gaTierOpis().replace(/^tiery /,''),gaF.tier):''}${tiery.map(t=>opt(t,GA_RZ[t],gaF.tier)).join('')}</select></label>
       <label class="wz-f"><span class="label">Nacja</span><select data-gaf="nac">${opt('','Wszystkie',gaF.nac)}${nacje.map(n=>opt(n,n,gaF.nac)).join('')}</select></label>
       <label class="wz-f"><span class="label">Typ</span><select data-gaf="typ">${opt('','Wszystkie',gaF.typ)}${typy.map(n=>opt(n,n,gaF.typ)).join('')}</select></label>
       <div class="seg ga-rodz" role="group" aria-label="Rodzaj czołgów"><button type="button" data-garodz="" aria-pressed="${!gaF.rodz}">Wszystkie</button><button type="button" data-garodz="zw" aria-pressed="${gaF.rodz==='zw'}">Zwykłe</button><button type="button" data-garodz="prem" aria-pressed="${gaF.rodz==='prem'}">Premium / specjalne</button></div>
@@ -235,7 +242,10 @@ document.addEventListener('click', e=>{
   if(e.target.closest('[data-gaodsw]')) return gaOdswiez();
   const s=e.target.closest('[data-gasort]'); if(s){ const k=s.dataset.gasort;
     gaF.dir = gaF.sort===k ? -gaF.dir : (['n','nac','typ'].includes(k)?1:-1); gaF.sort=k; saveGaF(); const t=$('#gaTab'); if(t) t.innerHTML=gaTabelaHtml(); return; }
-  const t=e.target.closest('[data-gatier]'); if(t){ gaF.tier = String(gaF.tier)===t.dataset.gatier ? '' : t.dataset.gatier; saveGaF(); return gaRefresh(true); }
+  const t=e.target.closest('[data-gatier]'); if(t){ const n=+t.dataset.gatier; let L=gaTL();
+    if(e.shiftKey && gaTOst){ const [a,b]=[Math.min(gaTOst,n),Math.max(gaTOst,n)]; L=[...new Set([...L, ...Array.from({length:b-a+1},(_,i)=>a+i)])]; }
+    else L=L.includes(n)?L.filter(x=>x!==n):[...L,n];
+    gaTOst=n; gaF.tier=L.sort((a,b)=>a-b).join(','); saveGaF(); return gaRefresh(true); }
   const rz=e.target.closest('[data-garodz]'); if(rz){ gaF.rodz=rz.dataset.garodz; saveGaF(); return gaRefresh(true); }
   if(e.target.closest('[data-gawyczysc]')){ gaF={...gaF, q:'', tier:'', nac:'', typ:'', wer:false, rodz:''}; saveGaF(); return gaRefresh(true); }
 });
