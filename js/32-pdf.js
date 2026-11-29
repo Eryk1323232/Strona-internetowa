@@ -10,8 +10,8 @@
    • szerokość dopasowuje się do papieru (A4 albo Letter), ramka liczona od krawędzi kartki;
      najlepiej drukować na „Zapisz jako PDF” (Chrome sam bierze A4 ze strony).
    pdfRamkaIframe() — ukryta ramka do druku o wymiarach kartki A4 (poza ekranem).
-   pdfDrukuj(html, tytul) — wpisuje dokument do ramki, czeka na wczytanie zdjęć, drukuje; ramka znika dopiero po
-     zamknięciu okna druku (afterprint) — wcześniejsze usuwanie psuło podgląd Chrome przy dużych dokumentach ze zdjęciami.
+   pdfDrukuj(html, tytul) — wpisuje dokument do ramki, czeka na wczytanie zdjęć, drukuje; ramka zostaje do następnego wydruku —
+     usuwanie jej po „afterprint” psuło podgląd Chrome („Wyświetlenie podglądu wydruku nie powiodło się”).
    Ustawienia (⚙ → Dane i kopie): pdfRamka '1'/'0', pdfMarg 'waskie' | 'normalne' | 'szerokie'.
    ════════════════════════════════════════════════════════════════════════ */
 const PDF_MARG = { waskie:[12.7,12.7,12.7,12.7], normalne:[15,15,16,15], szerokie:[25,25,25,25] };   /* góra, prawo, dół, lewo (mm) */
@@ -45,11 +45,11 @@ async function pdfDrukuj(html, tytul){
   await Promise.all([...d.images].map(i=>i.complete?(i.decode?i.decode().catch(()=>{}):0):new Promise(ok=>{ i.onload=i.onerror=ok; })));
   await new Promise(ok=>setTimeout(ok,150));
   const t0=document.title; if(tytul) document.title=tytul;   /* nazwa pliku PDF w Chrome */
-  let koniec=false; const sprzataj=()=>{ if(koniec) return; koniec=true; document.title=t0; setTimeout(()=>f.remove(),500); };
-  f.contentWindow.addEventListener('afterprint', sprzataj);
+  /* ramki NIE usuwamy po wydruku: Chrome potrafi wysłać „afterprint” zaraz po otwarciu okna drukowania, a zniknięcie
+     ramki w trakcie budowania podglądu daje „Wyświetlenie podglądu wydruku nie powiodło się”. Niewidoczna ramka
+     zostaje do następnego wydruku (usuwa ją początek tej funkcji). */
   f.contentWindow.focus(); f.contentWindow.print();
-  setTimeout(()=>{ if(!koniec){ document.title=t0; } }, 3000);   /* tytuł karty wraca, ramka czeka na afterprint */
-  setTimeout(sprzataj, 10*60*1000);   /* awaryjnie */
+  setTimeout(()=>{ document.title=t0; }, 3000);
 }
 function pdfRamkaIframe(){ const f=document.createElement('iframe'); f.setAttribute('aria-hidden','true'); f.tabIndex=-1;
   f.style.cssText='position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;opacity:0;pointer-events:none'; document.body.appendChild(f); return f; }
