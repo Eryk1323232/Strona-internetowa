@@ -135,3 +135,10 @@ td.mx-pct{color:var(--muted);width:70px}
 .pr-wyn{margin-bottom:26px}
 .pr-wyn .calc-card{min-height:150px}
 .pr-wyn .calc-card h2{font-size:24px}
+/* zwijane Badania przy wpisie */
+.mx-ttb{display:inline-flex;align-items:center;gap:6px;margin:0 0 4px;padding:4px 10px 4px 0;border:0;background:none;cursor:pointer;color:var(--muted);font:inherit}
+.mx-ttb b{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-size:11px;display:inline-grid;place-items:center;letter-spacing:0}
+.mx-ttb svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;transform:rotate(-90deg);transition:transform .15s}
+.mx-ttb:hover{color:var(--ink)}
+.mx-tt.open .mx-ttb svg{transform:none}
+.mx-tt:not(.open) .mx-bt{display:none}

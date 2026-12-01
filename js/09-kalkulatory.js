@@ -96,7 +96,7 @@ function mxModalHtml(){
           ${m.base?(b=>b?`<p class="mx-base">Lepiszcze: <b>${esc(b.n)}</b></p>`:'')(MXS.pawel.find(x=>x.id===m.base)):''}
           ${mxBar(m)}
           <table class="mx-t"><tbody>${m.parts.map((p,i)=>`<tr><td><span class="mx-dot" style="background:${MX_COL[i%MX_COL.length]}"></span>${esc(p.n)}</td><td class="n">${fmt(p.v, Number.isInteger(p.v)?0:2)} ${esc(p.unit)}</td><td class="n mx-pct">${tot?fmt(p.v/tot*100,1)+'%':''}</td></tr>`).join('')}</tbody></table>
-          ${m.tests.length?`<div class="mx-tt"><span class="label">Badania</span><table class="mx-bt"><thead><tr><th>Badanie</th><th>Wynik</th><th>Uwagi</th></tr></thead><tbody>${m.tests.map(t=>`<tr${t.z.length?' class="mx-hasph"':''}><td><b>${esc(t.n)}</b></td><td class="mx-res">${esc(t.r)}</td><td class="mx-tn">${esc(t.note)}</td></tr>${t.z.length?`<tr class="mx-trph"><td colspan="3"><div class="mx-gal">${t.z.map(z=>`<img class="nt-img mx-img" data-zid="${esc(z)}" alt="Zdjęcie — kliknij, aby powiększyć">`).join('')}</div></td></tr>`:''}`).join('')}</tbody></table></div>`:''}
+          ${m.tests.length?`<div class="mx-tt${mxOtw.has(m.id)?' open':''}"><button type="button" class="mx-ttb label" data-mxbad="${esc(m.id)}" aria-expanded="${mxOtw.has(m.id)}">Badania <b>${m.tests.length}</b><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button><table class="mx-bt"><thead><tr><th>Badanie</th><th>Wynik</th><th>Uwagi</th></tr></thead><tbody>${m.tests.map(t=>`<tr${t.z.length?' class="mx-hasph"':''}><td><b>${esc(t.n)}</b></td><td class="mx-res">${esc(t.r)}</td><td class="mx-tn">${esc(t.note)}</td></tr>${t.z.length?`<tr class="mx-trph"><td colspan="3"><div class="mx-gal">${t.z.map(z=>`<img class="nt-img mx-img" data-zid="${esc(z)}" alt="Zdjęcie — kliknij, aby powiększyć">`).join('')}</div></td></tr>`:''}`).join('')}</tbody></table></div>`:''}
           ${m.note.trim()?`<p class="mx-note">${esc(m.note)}</p>`:''}
 </article>`; }).join('')}</div>`
         :`<div class="nt-blank"><p>Nie ma jeszcze żadnej mieszanki. Kliknij „+ Dodaj mieszankę”.</p></div>`}`; }
@@ -191,6 +191,11 @@ async function mxPdf(k, id){
     const w=w0; if(w){ w.document.open(); w.document.write(html.replace('</body>','<script>setTimeout(()=>print(),'+(zs.length?1200:400)+')<\/script></body>')); w.document.close(); return; } }
   pdfDrukuj(html, name.replace(/&amp;/g,'&').replace(/&quot;/g,'"'));
 }
+/* zwijane „Badania” przy wpisie: domyślnie zwinięte, rozwinięte zapamiętane (localStorage 'mxOtw') */
+const mxOtw=new Set((()=>{ try{ return JSON.parse(store.get('mxOtw','[]')); }catch(e){ return []; } })());
+document.addEventListener('click', e=>{ const b=e.target.closest&&e.target.closest('[data-mxbad]'); if(!b) return;
+  const id=b.dataset.mxbad, on=!mxOtw.has(id); on?mxOtw.add(id):mxOtw.delete(id); store.set('mxOtw', JSON.stringify([...mxOtw]));
+  b.closest('.mx-tt').classList.toggle('open',on); b.setAttribute('aria-expanded',on); });
 function mxRender(){
   let sc=$('#mxScrim'), md=$('#mxModal');
   if(!mxM || !$('#prWyn')){ sc&&sc.remove(); md&&md.remove(); mxM=null; document.body.classList.remove('tr-lock'); return; }
