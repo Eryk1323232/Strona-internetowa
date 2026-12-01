@@ -12,13 +12,19 @@
    MutationObserver na #page nakłada układ po każdym przerysowaniu strony.
    ════════════════════════════════════════════════════════════════ */
 const ukNorm = v => ({ nav:Array.isArray(v&&v.nav)?v.nav.filter(x=>x&&(typeof x.g==='string'||typeof x.r==='string')):null,
-  nazwy:(v&&v.nazwy)||{}, ord:(v&&v.ord)||{}, lab:(v&&v.lab)||{} });
+  nazwy:(v&&v.nazwy)||{}, ord:(v&&v.ord)||{}, lab:(v&&v.lab)||{}, m:+(v&&v.m)||0 });
 let UK = ukNorm((()=>{ try{ return JSON.parse(store.get('uklad','null')); }catch(e){ return null; } })());
-Object.values(UK.ord).forEach(O=>{ const i=O.indexOf('bast'); if(i>=0) O[i]='tryby'; });   /* WoT: Ostatni Bastion → Tryby */
+Object.values(UK.ord).forEach(O=>{ const i=O.indexOf('bast'); if(i>=0) O[i]='tryby'; });
+/* migracja 1 (XII 2026): „O mnie” → „Daily”; Pieniądze i nowe Listy zakupowe trafiają do Daily (przed CV) — raz, na zapisanym układzie */
+function ukDaily(U){ if(U.m>=1) return false; U.m=1; if(!U.nav) return true;
+  U.nav=U.nav.filter(x=>x.r!=='pieniadze'&&x.r!=='zakupy').map(x=>x.g==='O mnie'?{g:'Daily'}:x);
+  let i=U.nav.findIndex(x=>x.g==='Daily'); if(i<0){ i=U.nav.findIndex(x=>x.r==='cv')-1; if(i<-1) i=U.nav.length-1; }
+  U.nav.splice(i+1,0,{r:'pieniadze'},{r:'zakupy'}); return true; }   /* WoT: Ostatni Bastion → Tryby */
 let ukT=0;
 function ukSave(){ store.set('uklad', JSON.stringify(UK)); clearTimeout(ukT);
   ukT=setTimeout(()=>cloud(db=>db.collection('cfg').doc('uklad').set({j:JSON.stringify(UK), u:Date.now()})), 600); }
-function ukZChmury(j){ if(typeof j!=='string' || j===JSON.stringify(UK)) return; try{ UK=ukNorm(JSON.parse(j)); store.set('uklad', j); }catch(e){ return; }
+if(ukDaily(UK) && UK.nav) ukSave();
+function ukZChmury(j){ if(typeof j!=='string' || j===JSON.stringify(UK)) return; try{ UK=ukNorm(JSON.parse(j)); if(ukDaily(UK)){ ukSave(); } else store.set('uklad', j); }catch(e){ return; }
   if(!ukNavEd) ukNav(); ukStrona(true); }
 const ukIk = (d,lab,extra='') => `<button type="button" class="uk-ik" ${extra} aria-label="${lab}" title="${lab}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
 const UK_D = { gora:'M12 19V5M6 11l6-6 6 6', dol:'M12 5v14M6 13l6 6 6-6', lewo:'M19 12H5M11 6l-6 6 6 6', prawo:'M5 12h14M13 6l6 6-6 6', x:'M6 6l12 12M18 6L6 18',

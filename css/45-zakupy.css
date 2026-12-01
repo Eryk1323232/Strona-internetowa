@@ -1,0 +1,68 @@
+/* ════════ Daily → Listy zakupowe (js/54-zakupy.js) ════════ */
+.zk{max-width:760px}
+.zk-listy{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.zk-pill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:600 13.5px var(--f-body);cursor:pointer}
+.zk-pill b{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-size:11.5px;display:inline-grid;place-items:center}
+.zk-pill[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.zk-pill[aria-selected="true"] b{background:color-mix(in srgb,var(--bg) 22%,transparent);color:var(--bg)}
+.zk-nowa{color:var(--muted);border-style:dashed;background:none}
+.zk-karta{padding:18px 20px 16px;border:1px solid var(--line);border-radius:22px;background:var(--surface)}
+.zk-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.zk-hd h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.zk-sub{font-size:13px;color:var(--muted)}
+.zk-hb{margin-left:auto;display:flex;gap:4px}
+.zk-ib{height:34px;min-width:34px;padding:0 8px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:none;color:var(--muted);cursor:pointer;font:600 12px var(--f-body)}
+.zk-ib:hover{color:var(--ink);border-color:var(--ink)}
+.zk-ib svg,.zk-wbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zk-ib.armed{color:#fff;background:var(--bad,#d64545);border-color:var(--bad,#d64545)}
+.zk-ren{display:flex;gap:6px}
+.zk-ren input{height:38px;padding:0 12px;border:1px solid var(--accent);border-radius:10px;background:var(--bg);color:var(--ink);font:600 17px var(--f-body);min-width:0}
+.zk-ren button,.zk-add button,.zk-wyd button[type="submit"]{height:38px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:600 13.5px var(--f-body);cursor:pointer}
+.zk-add{display:flex;gap:8px;margin-bottom:12px}
+.zk-add input{flex:1;min-width:0;height:46px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font-size:16px}
+.zk-add input:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
+.zk-add button{height:46px;padding:0 20px}
+.zk-msg{margin:-4px 0 10px;font-size:13px;color:var(--ok,#2f9e5b)}
+.zk-cz{margin:0 0 14px}
+.zk-cz>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.zk-chip{height:30px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-size:13px;cursor:pointer}
+.zk-chip:hover{border-color:var(--accent);color:var(--accent)}
+.zk-dzial{margin-top:10px}
+.zk-dzial h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px;font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.zk-dzial ul{list-style:none;margin:0;padding:0}
+.zk-it{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 2px;border-bottom:1px solid var(--line)}
+.zk-it:last-child{border-bottom:0}
+.zk-ck{flex:none;width:26px;height:26px;border:1.8px solid var(--line);border-radius:8px;background:none;display:grid;place-items:center;cursor:pointer;padding:0;color:transparent}
+.zk-ck svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.zk-it:hover .zk-ck{border-color:var(--accent)}
+.zk-n{flex:1;min-width:0;font-size:15.5px;cursor:pointer;overflow-wrap:anywhere}
+.zk-q{width:76px;height:32px;padding:0 8px;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);font-size:13.5px;text-align:right}
+.zk-q:hover,.zk-q:focus{border-color:var(--line);background:var(--bg);color:var(--ink)}
+.zk-dz{width:22px;height:32px;border:0;background:none;color:var(--muted);cursor:pointer;opacity:.45;font-size:0;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Cpath d='M3 4h10M3 8h10M3 12h6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:14px}
+.zk-dz:hover{opacity:1}
+.zk-dz option{font-size:14px}
+.zk-x{flex:none;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:18px;cursor:pointer;opacity:.5}
+.zk-x:hover{opacity:1;color:var(--bad,#d64545)}
+.zk-it.done .zk-ck{background:var(--accent);border-color:var(--accent);color:#fff}
+.zk-it.done .zk-n{text-decoration:line-through;color:var(--muted)}
+.zk-kosz{margin-top:16px;opacity:.85}
+.zk-kt{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.zk-kt svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;transition:transform .15s}
+.zk-kt[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.zk-lnk{border:0;background:none;color:var(--accent);font:600 12.5px var(--f-body);letter-spacing:0;text-transform:none;cursor:pointer;padding:4px}
+.zk-pusto{margin:14px 0;color:var(--muted);font-size:14px}
+.zk-stopka{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+.zk-wbtn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font:600 13px var(--f-body);cursor:pointer}
+.zk-wbtn:hover{border-color:var(--accent);color:var(--accent)}
+.zk-wyd{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.zk-wyd input[name=a],.zk-wyd select{height:38px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;font-size:14px}
+.zk-wyd input[name=a]{width:130px}
+.zk-wcz{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+@media (max-width:620px){
+  .zk-karta{padding:14px 12px;border-radius:18px}
+  .zk-add button{padding:0 14px}
+  .zk-q{width:60px}
+  .zk-it{gap:8px}
+}
+.zk-q::placeholder{color:transparent}
+.zk-it:hover .zk-q::placeholder,.zk-q:focus::placeholder{color:var(--muted);opacity:.6}

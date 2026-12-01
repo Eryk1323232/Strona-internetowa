@@ -14,12 +14,13 @@ const ROUTES = {
   /* klucz (adres po #) : tytuł, dział nadrzędny (do podświetlenia w menu), funkcja rysująca stronę */
   'start':   {title:'Strona główna', parent:null, render:pStart},
   'kalendarz':{title:'Kalendarz', parent:null, render:pKalendarz},
-  'cv':      {title:'CV', parent:'o-mnie', render:pCV},
+  'pieniadze':{title:'Pieniądze', parent:'daily', render:pPieniadze},
+  'zakupy':  {title:'Listy zakupowe', parent:'daily', render:pZakupy},   /* js/54-zakupy.js */
+  'cv':      {title:'CV', parent:'daily', render:pCV},
   'wot':     {title:'World of Tanks', parent:'gry', render:pWot},
   'gierki':  {title:'Gry', parent:'gry', render:pGierki},   /* drobne gierki offline (js/46-gierki.js) */
   'silownia':{title:'Siłownia', parent:'inne', render:pGym},
   'pozostale':{title:'Pozostałe', parent:'inne', render:pPozostale},   /* Posiadówki są tu w okienku (js/29-pozostale.js) */
-  'pieniadze':{title:'Pieniądze', parent:'inne', render:pPieniadze},
   'todo':    {title:'To-Do', parent:'studia', render:pTodo},
   'notatki': {title:'Notatki', parent:'studia', render:pNotes},
   'kalkulatory':{title:'Kalkulatory', parent:'studia', render:pCalcs},
@@ -32,12 +33,12 @@ const ROUTES = {
 let wotTab = store.get('wotTab','przep'); if(wotTab==='bast') wotTab='tryby'; if(wotTab==='cele') wotTab='przep';   /* Ostatni Bastion jest teraz w Trybach */
 function render(){
   let key=(location.hash||'#'+store.get('startStrona','start')).slice(1);   /* strona po otwarciu: Ustawienia → Ogólne */
-  const RD0={'o-mnie':1,'studia':1,'gry':1,'inne':1,'subskrypcje':1};
+  const RD0={'o-mnie':1,'daily':1,'studia':1,'gry':1,'inne':1,'subskrypcje':1};
   /* Subskrypcje są teraz okienkiem w Pieniądzach — stary adres otwiera to okienko */
   if(key==='subskrypcje'){ history.replaceState(null,'','#pieniadze'); key='pieniadze'; setTimeout(()=>{ sbM=true; sbRender(); },0); }
   if(!ROUTES[key] && !RD0[key]) key='start';
   /* stare adresy działów (#gry itd.) przekierowują na pierwszą podstronę */
-  const RD={'o-mnie':'cv','studia':'todo','gry':'wot','inne':'silownia'}; if(RD[key]){ history.replaceState(null,'','#'+RD[key]); key=RD[key]; }
+  const RD={'o-mnie':'cv','daily':'pieniadze','studia':'todo','gry':'wot','inne':'silownia'}; if(RD[key]){ history.replaceState(null,'','#'+RD[key]); key=RD[key]; }
   document.body.classList.toggle('is-home', key==='start');   /* strona główna: ciemny baner na całą szerokość */
   $('#page').innerHTML=ROUTES[key].render();
   if(key!==render.ost){ const pg=$('#page'); pg.classList.remove('page-in'); void pg.offsetWidth; pg.classList.add('page-in'); render.ost=key; }   /* płynne wejście nowej podstrony */
