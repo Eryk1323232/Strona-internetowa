@@ -44,10 +44,24 @@ function gkPremium(){
   return null;
 }
 
+/* połączenie z Wargaming przy tytule: kropka stanu tokenu + „Odśwież” (+ „Zaloguj”, gdy token nie działa) — logika w js/42-wot-garaz.js */
+function gkSyncHtml(){
+  if(typeof gaUrl!=='function' || !gaUrl()) return '';
+  const s=(typeof GA_ST!=='undefined'&&GA_ST)||{}, tok=String(s['Token']||''), ok=tok==='OK', blad=String(s['Ostatni błąd']||'');
+  const wyg=s['Token wygasa']?String(s['Token wygasa']).slice(5,10).split('-').reverse().join('.'):'';
+  const blok=gaTrwa || gaMinOdOst()<GA_COOLDOWN_MIN, minL=Math.max(0, Math.ceil(GA_COOLDOWN_MIN-gaMinOdOst()));
+  const tip=`${ok?'Wargaming: połączono'+(wyg?` (token do ${wyg}, przedłuża się sam)`:''):tok==='zaloguj ponownie'?'Token wygasł — zaloguj się ponownie':tok==='brak tokenu'?'Wargaming: niepołączono':'Brak danych o tokenie'}`
+    +` · aktualizacja: ${s['Aktualizacja']||'—'}${blad?' · błąd: '+blad:''}${blok&&!gaTrwa?` · ponownie za ${minL} min`:''}`;
+  return `<div class="gk-sync${ok?'':' zle'}" title="${esc(tip)}"><span class="gk-dot" aria-hidden="true"></span>
+    <button type="button" class="gk-odsw" data-gaodsw ${blok?'disabled':''} aria-label="Odśwież dane z Wargaming">${gaTrwa?'<span class="gk-spin"></span>Pobieram…':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span class="gk-ot">Odśwież</span>'}</button>
+    ${ok?'':`<a class="gk-log" href="${esc(gaUrl())}?akcja=zaloguj" target="_blank" rel="noopener">Zaloguj</a>`}
+    ${typeof gaMsg!=='undefined'&&gaMsg?`<span class="gk-msg" role="status">${esc(gaMsg)}</span>`:''}</div>`;
+}
 function gkHtml(){
-  if(!GK) return '';
+  const sync=gkSyncHtml();
+  if(!GK) return sync?`<div class="gk" id="gkPanel" role="group" aria-label="Połączenie z Wargaming">${sync}</div>`:'';
   const kr=gkNum(GK['Kredyty']), zl=gkNum(GK['Złoto']), xp=gkNum(GK['Wolne XP']), ob=gkNum(GK['Obligacje']);
-  if(kr===null && zl===null && xp===null) return '';
+  if(kr===null && zl===null && xp===null) return sync?`<div class="gk" id="gkPanel" role="group" aria-label="Połączenie z Wargaming">${sync}</div>`:'';
   const it=(k,l,v,t)=>`<div class="gk-it gk-${k}" title="${esc(t)}">${gkIk(k)}<span class="gk-t"><b>${v}</b><span class="gk-l">${l}</span></span></div>`;
 
   const p=gkPremium();
@@ -69,7 +83,7 @@ function gkHtml(){
     ${zl!==null?it('zl','Złoto',fmt(zl,0),`Złoto: ${fmt(zl,0)}`):''}
     ${xp!==null?it('xp','Wolne XP',fmt(xp,0),`Wolne doświadczenie: ${fmt(xp,0)}`):''}
     ${ob!==null?it('ob','Obligacje',fmt(ob,0),`Obligacje: ${fmt(ob,0)}`):''}
-    ${prem}${pop}</div>`;
+    ${prem}${pop}${sync}</div>`;
 }
 
 /* wstawienie / podmiana panelu po tytule strony WoT */
@@ -121,3 +135,5 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && gkPremEdycja){ 
   window.addEventListener('resize', ()=>gkPozycja());
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>gkPozycja());
 })();
+/* „Odśwież” przy tytule — ta sama akcja co w Garażu (gaOdswiez, js/42) */
+document.addEventListener('click', e=>{ const b=e.target.closest&&e.target.closest('#gkPanel [data-gaodsw]'); if(b && !b.disabled && typeof gaOdswiez==='function') gaOdswiez(); });

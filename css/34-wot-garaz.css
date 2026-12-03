@@ -83,3 +83,19 @@
 .ga-rodz{display:inline-flex;align-items:center;gap:2px;height:42px;padding:3px;border:1px solid var(--line);border-radius:999px;align-self:flex-end}
 .ga-rodz button{height:100%;padding:0 13px;border-radius:999px;white-space:nowrap}
 .ga-rodz button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+/* „Odśwież” z Wargaming przy tytule World of Tanks (panel zasobów, js/44) */
+.gk-sync{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);flex-wrap:wrap}
+.gk-dot{width:8px;height:8px;border-radius:50%;background:var(--ok,#2f9e5b);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok,#2f9e5b) 20%,transparent)}
+.gk-sync.zle .gk-dot{background:var(--bad,#d64545);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad,#d64545) 20%,transparent)}
+.gk-odsw{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--ink);font:600 12.5px var(--f-body);cursor:pointer}
+.gk-odsw:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.gk-odsw:disabled{opacity:.5;cursor:default}
+.gk-odsw svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gk-spin{width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:gkKr .8s linear infinite}
+@keyframes gkKr{to{transform:rotate(360deg)}}
+.gk-log{height:28px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:var(--bad,#d64545);color:#fff;font:600 12.5px var(--f-body);text-decoration:none}
+.gk-msg{flex-basis:100%;padding:0 4px 2px;font-size:11.5px;color:var(--muted)}
+.gk-sync{flex:none}
+.gk-obok .gk-ot{display:none}
+.gk-obok .gk-odsw{padding:0 7px}
+.gk-obok .gk-msg{position:absolute;right:0;top:100%;margin-top:6px;max-width:320px;padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--bg);flex-basis:auto}

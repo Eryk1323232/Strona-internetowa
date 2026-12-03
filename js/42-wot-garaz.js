@@ -203,7 +203,7 @@ function gaUrlHtml(otwarte){
 }
 
 /* odświeżenie widoku: przy pisaniu w wyszukiwarce tylko tabela (żeby nie zgubić kursora) */
-function gaRefresh(calosc){
+function gaRefresh(calosc){ if(typeof gkWstaw==='function') setTimeout(gkWstaw,0);   /* przycisk „Odśwież” przy tytule WoT */
   if(typeof wotTab==='undefined'||wotTab!=='gar'||!$('#wotPanel')) return;
   const a=document.activeElement;
   if(!calosc && a && a.matches && a.matches('.ga-cs')) return;   /* nie przerywaj wpisywania ceny */

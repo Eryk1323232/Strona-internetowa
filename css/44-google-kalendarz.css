@@ -16,10 +16,10 @@
 @keyframes gkPuls{to{opacity:.3}}
 
 /* wiersz wydarzenia z Google */
-.gk-it{border-left:3px solid var(--k,#1A73E8);justify-content:flex-start}
-.gk-it>span:not(.kal-tm){flex:1}
-.gk-it .kal-tm{display:inline-block;flex:none;align-self:center;white-space:nowrap}
-.gk-it.tmp{opacity:.6}
+.kal-it.gk-it{border-left:3px solid var(--k,#1A73E8);justify-content:flex-start}
+.kal-it.gk-it>span:not(.kal-tm){flex:1}
+.kal-it.gk-it .kal-tm{display:inline-block;flex:none;align-self:center;white-space:nowrap}
+.kal-it.gk-it.tmp{opacity:.6}
 .gk-del{flex:none;margin-left:auto;min-width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--muted);font:600 15px var(--f-body);cursor:pointer;padding:0 6px}
 .gk-del:hover{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
 .gk-del.pyt{font-size:12px;color:#fff;background:var(--bad)}
