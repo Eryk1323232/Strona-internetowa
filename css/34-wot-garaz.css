@@ -99,3 +99,13 @@
 .gk-obok .gk-ot{display:none}
 .gk-obok .gk-odsw{padding:0 7px}
 .gk-obok .gk-msg{position:absolute;right:0;top:100%;margin-top:6px;max-width:320px;padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--bg);flex-basis:auto}
+/* czołgi dodane ręcznie */
+.ga-dodb{margin:4px 0 10px}
+.ga-dodf{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:4px 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.ga-dodf h3{flex-basis:100%;margin:0}
+.ga-dodf .ga-fq{flex:1 1 200px}
+.ga-doda{display:flex;gap:8px;align-items:center}
+.ga-dodf .ga-blad{flex-basis:100%;margin:0}
+.ga-rdel{margin-left:6px;border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;padding:0 4px}
+.ga-rdel:hover{color:var(--bad,#d64545)}
+.ga-rdel.armed{color:#fff;background:var(--bad,#d64545);border-radius:999px;font-size:11.5px;padding:2px 8px}

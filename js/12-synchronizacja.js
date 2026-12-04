@@ -175,6 +175,8 @@ function arkuszDb(url, klucz){
        Stara ręczna lista (kolekcja 'wotGaraz') zostaje w Arkuszu, ale nie jest już wczytywana. */
     gdb.collection('Garaż').onSnapshot(s=>{ gaZChmury(s.docs); ok(); }, fail);
     gdb.collection('Garaż_status').onSnapshot(s=>{ gaStZChmury(s.docs); ok(); }, fail);
+    let grRF=true;   /* czołgi dodane ręcznie na stronie (js/42-wot-garaz.js) */
+    gdb.collection('wotGarazReczne').onSnapshot(s=>{ if(grRF&&s.empty&&wyslijLokalne()&&GA_R.length){ grRF=false; GA_R.forEach(gaRZapisz); return ok(); } grRF=false; gaRZChmury(s.docs); ok(); }, fail);
     gdb.collection('wotGarazCeny').onSnapshot(s=>{ gaCenyZChmury(s.docs); ok(); }, fail);   /* ceny sprzedaży wpisane na stronie */
     gdb.collection('Garaż_konto').onSnapshot(s=>{ gkZChmury(s.docs); ok(); }, fail);   /* zasoby konta → panel obok tytułu (js/44-wot-zasoby.js) */
     let zkF=true;   /* Daily → Listy zakupowe (js/54-zakupy.js) */
