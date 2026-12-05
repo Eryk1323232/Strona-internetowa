@@ -84,15 +84,15 @@ function wwWykres(B, o={}){
   const gesty=B.length>20;
   const kol=B.map(b=>{
     const pas=o.wk&&b.wk%2?' pas':'';
-    if(b.v==null) return `<div class="wwb-k${pas}" data-tip="${esc(b.tip)}"><span class="wwb-brak" style="top:${zero}%"></span></div>`;
+    if(b.v==null) return `<div class="wwb-k${pas}" data-tip="${esc(b.tip)}"><div class="wwb-in"><span class="wwb-brak" style="top:${zero}%"></span></div></div>`;
     const neg=b.v<0, h=Math.max(b.v?1.5:0, P(Math.abs(b.v)));
     const lab=o.wart&&b.v&&!gesty?`<span class="wwb-v${neg?' neg':''}" style="${neg?`top:calc(${zero+h}% + 3px)`:`bottom:calc(${100-zero+h}% + 3px)`}">${esc(o.wart(b.v))}</span>`:'';
-    return `<div class="wwb-k${pas}" data-tip="${esc(b.tip)}"><span class="wwb-s${neg?' neg':''}${b.dz?' dz':''}" style="top:${neg?zero:zero-h}%;height:${h}%"></span>${lab}</div>`; }).join('');
+    return `<div class="wwb-k${pas}" data-tip="${esc(b.tip)}"><div class="wwb-in"><span class="wwb-s${neg?' neg':''}${b.dz?' dz':''}" style="top:${neg?zero:zero-h}%;height:${h}%"></span>${lab}</div></div>`; }).join('');
   let tyg='';
   if(o.wk){ let st=0; B.forEach((b,i)=>{ if(i===B.length-1||B[i+1].wk!==b.wk){ const T=B.slice(st,i+1), s=T.reduce((a,c)=>a+(c.v||0),0), ma=T.some(c=>c.v!=null);
       tyg+=`<div class="wwb-t${b.wk%2?' pas':''}" style="grid-column:span ${T.length}">${ma?(o.wkTxt?o.wkTxt(s):(s>0?'+':'')+wwK(s)):''}</div>`; st=i+1; } }); }
   return `<div class="wwb${gesty?' gesty':''}" role="img" aria-label="${esc(o.aria||'Wykres')}" style="--n:${B.length}">
-    <div class="wwb-pole"><div class="wwb-zero" style="top:${zero}%"></div>${kol}</div>
+    <div class="wwb-pole"><div class="wwb-in wwb-zl"><div class="wwb-zero" style="top:${zero}%"></div></div>${kol}</div>
     <div class="wwb-dni">${B.map(b=>`<span class="${b.dz?'dz':''}">${esc(b.lab)}</span>`).join('')}</div>
     ${tyg?`<div class="wwb-tyg">${tyg}</div>`:''}</div>`;
 }
