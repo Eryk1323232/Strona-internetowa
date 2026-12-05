@@ -75,23 +75,26 @@ function wwZakres(z, off){ const t=isoDate(todayISO());
 /* ——— wykres słupkowy (SVG) ——— */
 const wwK = v => { const a=Math.abs(v), s=v<0?'−':''; return a>=1e6?s+(a/1e6).toFixed(a>=1e7?1:2).replace('.',',')+' mln':a>=1e4?s+Math.round(a/1e3)+' tys.':s+fmt(a,0); };
 function wwWykres(B, o={}){
-  /* B: [{lab, v (null = brak danych), tip, wk (nr tygodnia — pasy w miesiącu)}] */
-  const W=1000, H=o.h||240, pl=8, pr=8, pt=26, pb=o.wk?40:26;
-  const vals=B.map(b=>b.v).filter(v=>v!=null), mx=Math.max(0,(o.zak||[0,0])[1],...vals), mn=Math.min(0,(o.zak||[0,0])[0],...vals), zak=(mx-mn)||1;
-  const y=v=>pt+(mx-v)/zak*(H-pt-pb), bw=(W-pl-pr)/B.length, sz=Math.max(4,Math.min(34,bw*.62));
-  let svg='';
-  if(o.wk){ let st=0; B.forEach((b,i)=>{ if(i===B.length-1||B[i+1].wk!==b.wk){ const x0=pl+st*bw, x1=pl+(i+1)*bw, T=B.slice(st,i+1), s=T.reduce((a,c)=>a+(c.v||0),0), ma=T.some(c=>c.v!=null);
-      if(b.wk%2) svg+=`<rect x="${x0}" y="${pt-18}" width="${x1-x0}" height="${H-pt+18}" class="ww-wkb"/>`;
-      if(ma) svg+=`<text x="${(x0+x1)/2}" y="${H-6}" class="ww-wkl" text-anchor="middle">tydzień: ${o.wkTxt?o.wkTxt(s):(s>0?'+':'')+wwK(s)}</text>`; st=i+1; } }); }
-  svg+=`<line x1="${pl}" x2="${W-pr}" y1="${y(0)}" y2="${y(0)}" class="ww-zero"/>`;
-  B.forEach((b,i)=>{ const cx=pl+i*bw+bw/2;
-    svg+=`<text x="${cx}" y="${H-pb+15}" class="ww-lab${b.dz?' dz':''}" text-anchor="middle">${esc(b.lab)}</text>`;
-    if(b.v==null){ svg+=`<g class="ww-hit" data-tip="${esc(b.tip||b.lab+': brak odczytu')}"><rect x="${cx-bw/2}" y="${pt}" width="${bw}" height="${H-pt-pb}" fill="transparent"/><circle cx="${cx}" cy="${y(0)}" r="2" class="ww-brak"/></g>`; return; }
-    const y0=y(Math.max(0,b.v)), h=Math.max(b.v?2:0, Math.abs(y(b.v)-y(0))), neg=b.v<0;
-    svg+=`<g class="ww-hit" data-tip="${esc(b.tip)}"><rect x="${cx-bw/2}" y="${pt-18}" width="${bw}" height="${H-pt-pb+18}" fill="transparent"/>
-      <rect x="${cx-sz/2}" y="${neg?y(0):y0}" width="${sz}" height="${h}" rx="${Math.min(4,sz/3)}" class="ww-bar${neg?' neg':''}${b.dz?' dz':''}"/>
-      ${o.wart&&b.v?`<text x="${cx}" y="${neg?y(b.v)+15:y0-5}" class="ww-val" text-anchor="middle">${esc(o.wart(b.v))}</text>`:''}</g>`; });
-  return `<div class="ww-scroll"><svg class="ww-svg" viewBox="0 0 ${W} ${H}" style="min-width:${B.length>20?720:360}px" role="img" aria-label="${esc(o.aria||'Wykres')}">${svg}</svg></div>`;
+  /* B: [{lab, v (null = brak danych), tip, dz (dziś), wk (nr tygodnia — pasy w miesiącu)}]
+     HTML zamiast SVG: tekst ma stały rozmiar przy każdej szerokości; obszar słupków ma zapas
+     na podpisy wartości (nad dodatnimi, pod ujemnymi), a dni są w osobnym wierszu pod spodem. */
+  const vals=B.map(b=>b.v).filter(v=>v!=null), z=o.zak||[0,0];
+  const mx=Math.max(0,z[1],...vals), mn=Math.min(0,z[0],...vals), zak=(mx-mn)||1;
+  const P=v=>(v/zak*100), zero=P(mx);   /* % od góry obszaru do linii zera */
+  const gesty=B.length>20;
+  const kol=B.map(b=>{
+    const pas=o.wk&&b.wk%2?' pas':'';
+    if(b.v==null) return `<div class="wwb-k${pas}" data-tip="${esc(b.tip)}"><span class="wwb-brak" style="top:${zero}%"></span></div>`;
+    const neg=b.v<0, h=Math.max(b.v?1.5:0, P(Math.abs(b.v)));
+    const lab=o.wart&&b.v&&!gesty?`<span class="wwb-v${neg?' neg':''}" style="${neg?`top:calc(${zero+h}% + 3px)`:`bottom:calc(${100-zero+h}% + 3px)`}">${esc(o.wart(b.v))}</span>`:'';
+    return `<div class="wwb-k${pas}" data-tip="${esc(b.tip)}"><span class="wwb-s${neg?' neg':''}${b.dz?' dz':''}" style="top:${neg?zero:zero-h}%;height:${h}%"></span>${lab}</div>`; }).join('');
+  let tyg='';
+  if(o.wk){ let st=0; B.forEach((b,i)=>{ if(i===B.length-1||B[i+1].wk!==b.wk){ const T=B.slice(st,i+1), s=T.reduce((a,c)=>a+(c.v||0),0), ma=T.some(c=>c.v!=null);
+      tyg+=`<div class="wwb-t${b.wk%2?' pas':''}" style="grid-column:span ${T.length}">${ma?(o.wkTxt?o.wkTxt(s):(s>0?'+':'')+wwK(s)):''}</div>`; st=i+1; } }); }
+  return `<div class="wwb${gesty?' gesty':''}" role="img" aria-label="${esc(o.aria||'Wykres')}" style="--n:${B.length}">
+    <div class="wwb-pole"><div class="wwb-zero" style="top:${zero}%"></div>${kol}</div>
+    <div class="wwb-dni">${B.map(b=>`<span class="${b.dz?'dz':''}">${esc(b.lab)}</span>`).join('')}</div>
+    ${tyg?`<div class="wwb-tyg">${tyg}</div>`:''}</div>`;
 }
 function wwSeria(src, Z, wartDnia){
   const dzis=todayISO();
@@ -121,7 +124,7 @@ function wwHtml(){
   return `<div class="ww">
     ${pusto}
     <section class="ww-karta">
-      <div class="ww-top"><div><h3>Zarobione kredyty</h3><p class="ww-sub">${vk.length?`razem <b class="${sumK<0?'neg':''}">${sumK<0?'':'+'}${fmt(sumK,0)}</b> · średnio ${wwK(sumK/vk.length)} / ${Zk.typ==='mies'?'miesiąc':'dzień'}${naj&&naj.v>0?` · najlepszy: ${esc(naj.lab)} (${wwK(naj.v)})`:''}`:'brak danych w tym okresie'}</p></div>${wwFiltr('kr')}</div>
+      <div class="ww-top"><div><h3>Zarobione kredyty</h3><p class="ww-sub">${vk.length?`razem <b class="${sumK<0?'neg':''}">${sumK<0?'':'+'}${fmt(sumK,0)}</b> · średnio ${wwK(sumK/vk.length)} / ${Zk.typ==='mies'?'miesiąc':'dzień'}${naj&&naj.v>0?` · najlepszy: ${esc(naj.tip.split(":")[0])} (${wwK(naj.v)})`:''}`:'brak danych w tym okresie'}</p></div>${wwFiltr('kr')}</div>
       ${wwWykres(Bk,{wart:Bk.length<=12?wwK:null, wk:!!Zk.mies, aria:'Zarobione kredyty'})}
       <p class="ww-pom">Zarobek dnia = zmiana stanu konta + kredyty wydane w zakładce Zakupy (odhaczone tego dnia). Zakupy poza listą obniżają wynik dnia.</p>
     </section>
