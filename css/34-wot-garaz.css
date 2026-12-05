@@ -64,7 +64,7 @@
 .ga-pusto p{color:var(--muted);margin:0}
 .ga-ust{margin-top:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface,#fff);padding:0 16px}
 .ga-ust>summary{padding:12px 0;cursor:pointer;font-size:13.5px;color:var(--muted)}
-.ga-url-f{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.ga-url-f,.ga-url-f-kol{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .ga-ust .gr-hint{margin:0 0 14px}
 .gr-hint{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
 
@@ -109,3 +109,13 @@
 .ga-rdel{margin-left:6px;border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer;padding:0 4px}
 .ga-rdel:hover{color:var(--bad,#d64545)}
 .ga-rdel.armed{color:#fff;background:var(--bad,#d64545);border-radius:999px;font-size:11.5px;padding:2px 8px}
+/* Kolekcjoner (js/56-wot-kolekcjoner.js) — reszta wyglądu z Garażu (.ga-*) */
+.kol-tab tr.kol-mam td{opacity:.62}
+.kol-tab tr.kol-mam td:last-child{opacity:1}
+.kol-ok{color:var(--ok,#2f9e5b);font-weight:700;white-space:nowrap}
+.kol-brak{color:var(--muted);font-size:12.5px}
+.kol-pas{height:6px;margin:6px 0 2px;border-radius:999px;background:color-mix(in srgb,var(--muted) 18%,transparent);overflow:hidden}
+.kol-pas i{display:block;height:100%;border-radius:999px;background:var(--ok,#2f9e5b)}
+.wz-big small{font-size:.55em;color:var(--muted);font-weight:600}
+.ga-tb b small{font-size:11px;color:var(--muted);font-weight:600}
+.kol-nt{font-size:clamp(17px,1.6vw,22px)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
