@@ -17,6 +17,11 @@ let kolAppId = store.get('kolAppId',''), kolReg = store.get('kolReg','eu');
 let KOL = (()=>{ try{ return JSON.parse(store.get('kolPojazdy','null')); }catch(e){ return null; } })();   /* {t: czas, v:[{id,n,nac,tier,typ,c,ik}]} */
 let kolF = (()=>{ try{ return {q:'', tier:'', nac:'', typ:'', st:'', sort:'tier', dir:-1, ...JSON.parse(store.get('kolFiltr','{}')), q:''}; }catch(e){ return {q:'',tier:'',nac:'',typ:'',st:'',sort:'tier',dir:-1}; } })();
 let kolTrwa=false, kolMsg='', kolTOst=null;
+/* ręczne „mam / nie mam”: {tank_id: true|false} — nadpisuje wynik z Garażu; zapis 'kolRecz' + cfg/kolRecz {j} */
+let KOL_R = (()=>{ try{ return JSON.parse(store.get('kolRecz','{}'))||{}; }catch(e){ return {}; } })();
+let kolRT=0;
+const saveKolR = () => { store.set('kolRecz', JSON.stringify(KOL_R)); clearTimeout(kolRT); kolRT=setTimeout(()=>cloud(db=>db.collection('cfg').doc('kolRecz').set({j:JSON.stringify(KOL_R)})), 800); };
+function kolRZChmury(j){ try{ const r=JSON.parse(j); if(r&&typeof r==='object'&&JSON.stringify(r)!==JSON.stringify(KOL_R)){ KOL_R=r; store.set('kolRecz', j); kolRys(); } }catch(e){} }
 const saveKolF = () => store.set('kolFiltr', JSON.stringify({...kolF, q:''}));
 
 async function kolPobierz(){
@@ -42,7 +47,7 @@ function kolIdZChmury(d){ if(d&&d.id&&d.id!==kolAppId){ kolAppId=String(d.id); k
 /* posiadane: tank_id z Garażu + nazwy czołgów dodanych ręcznie */
 function kolMam(){ const id=new Set((typeof GA!=='undefined'?GA:[]).map(x=>String(x.id))), nz=new Set((typeof gaLista==='function'?gaLista():[]).map(x=>x.n.toLowerCase())); return x=>id.has(x.id)||nz.has(x.n.toLowerCase()); }
 const kolTL = () => String(kolF.tier||'').split(',').map(Number).filter(t=>t>0).sort((a,b)=>a-b);
-function kolLista(){ if(!KOL) return []; const mam=kolMam(); return KOL.v.map(x=>({...x, m:mam(x)})); }
+function kolLista(){ if(!KOL) return []; const mam=kolMam(); return KOL.v.map(x=>{ const a=mam(x), r=x.id in KOL_R; return {...x, a, r, m:r?!!KOL_R[x.id]:a}; }); }
 function kolFiltruj(L, bezTier){ const q=kolF.q.trim().toLowerCase(), T=kolTL();
   return L.filter(x=>(!q||x.n.toLowerCase().includes(q)) && (bezTier||!T.length||T.includes(x.tier)) && (!kolF.nac||x.nac===kolF.nac) && (!kolF.typ||x.typ===kolF.typ) && (!kolF.st||(kolF.st==='mam'?x.m:!x.m))); }
 function kolSortuj(L){ const k=kolF.sort, d=kolF.dir;
@@ -59,7 +64,7 @@ function kolTabelaHtml(){
       <td class="ga-t"><span class="ga-tier">${GA_RZ[x.tier]||'—'}</span></td>
       <td class="ga-nm"><b>${esc(x.n)}</b></td><td class="ga-nac">${esc(x.nac)}</td><td class="ga-typ">${esc(x.typ)}</td>
       <td class="n">${x.c?fmt(x.c,0):'—'}</td>
-      <td class="n">${x.m?'<span class="kol-ok" title="Jest w Garażu">✓ mam</span>':'<span class="kol-brak">brakuje</span>'}</td></tr>`).join('')||`<tr><td colspan="7" class="wz-pusto">Brak czołgów w tym filtrze.</td></tr>`}</tbody></table></div>`;
+      <td class="n"><button type="button" class="kol-st${x.m?' mam':''}${x.r?' recz':''}" data-kolm="${esc(x.id)}" title="${x.r?`Ustawione ręcznie (z Garażu: ${x.a?'mam':'brakuje'}) — kliknij, żeby zmienić`:'Kliknij, żeby zmienić ręcznie'}">${x.m?'✓ mam':'brakuje'}${x.r?'<small>ręcznie</small>':''}</button></td></tr>`).join('')||`<tr><td colspan="7" class="wz-pusto">Brak czołgów w tym filtrze.</td></tr>`}</tbody></table></div>`;
 }
 function kolUstHtml(otw){
   return `<details class="ga-ust"${otw?' open':''}><summary>Połączenie z Wargaming API (application_id)</summary>
@@ -97,7 +102,7 @@ function kolHtml(){
       ${filtr?'<button type="button" class="ga-wyczysc" data-kolwyczysc>Wyczyść filtry</button>':''}
     </div>
     <div id="kolTab">${kolTabelaHtml()}</div>
-    <p class="gr-hint">„Mam” bierze się z zakładki Garaż (czołgi, którymi grałeś, i dodane ręcznie). Bez ważnego tokenu Wargaming liczy też sprzedane. Ceny to ceny zakupu z gry, bez modułów i wyposażenia. W API pojazdy kolekcjonerskie nie są oddzielone od drzewkowych, więc też są na tej liście.</p>
+    <p class="gr-hint">„Mam” bierze się z zakładki Garaż (czołgi, którymi grałeś, i dodane ręcznie). Kliknięcie w „mam / brakuje” zmienia stan ręcznie. Bez ważnego tokenu Wargaming liczy też sprzedane. Ceny to ceny zakupu z gry, bez modułów i wyposażenia. W API pojazdy kolekcjonerskie nie są oddzielone od drzewkowych, więc też są na tej liście.</p>
     ${kolUstHtml(false)}</div>`;
 }
 function kolRys(){ const b=$('#kolBox'); if(b) b.innerHTML=kolHtml(); }
@@ -106,6 +111,9 @@ function kolWejscie(){ if(kolAppId && (!KOL || Date.now()-KOL.t>7*864e5) && !kol
 
 document.addEventListener('click', e=>{ if(!e.target.closest||!e.target.closest('.kol')) return;
   if(e.target.closest('[data-kolodsw]')) return kolPobierz();
+  const mb=e.target.closest('[data-kolm]'); if(mb){ const id=mb.dataset.kolm, x=kolLista().find(v=>v.id===id); if(!x) return;
+    const nowe=!x.m; if(nowe===x.a) delete KOL_R[id]; else KOL_R[id]=nowe;   /* powrót do wyniku z Garażu = bez ręcznego znacznika */
+    saveKolR(); return kolRys(); }
   const t=e.target.closest('[data-koltier]'); if(t){ const n=+t.dataset.koltier; let L=kolTL();
     if(e.shiftKey&&kolTOst){ const [a,b]=[Math.min(kolTOst,n),Math.max(kolTOst,n)]; L=[...new Set([...L,...Array.from({length:b-a+1},(_,i)=>a+i)])]; } else L=L.includes(n)?L.filter(x=>x!==n):[...L,n];
     kolTOst=n; kolF.tier=L.sort((a,b)=>a-b).join(','); saveKolF(); return kolRys(); }
