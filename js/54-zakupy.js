@@ -2,7 +2,7 @@
    DAILY → LISTY ZAKUPOWE (#zakupy)
    • Kilka list (np. „Biedronka”, „Rossmann”) — pigułki u góry; nazwa ✎, usuwanie (2 kliknięcia).
    • Szybkie dodawanie: „mleko, 2 jogurty, masło 7,99 zł” → trzy pozycje; ilość z przodu, z tyłu albo „x2”, cena z „zł”.
-   • Każda pozycja: cena (za całą pozycję, zapamiętana w historii), zmiana nazwy ołówkiem; sumy listy i koszyka, kwota paragonu podpowiadana z koszyka.
+   • Każda pozycja: cena za sztukę/kg (× ilość = wartość; zapamiętana w historii), zmiana nazwy ołówkiem; sumy listy i koszyka, kwota paragonu podpowiadana z koszyka.
      Podpowiedzi z historii (datalist) i „Często kupujesz” — jedno kliknięcie dopisuje.
    • Pozycje same trafiają do działów jak w sklepie (ZK_DZ, słowa-klucze) — lista ułożona alejkami.
    • Klik w pozycję = w koszyku (na dół, przekreślone); „Wyczyść kupione”.
@@ -32,7 +32,10 @@ function zkDzial(n){ const h=ZK_H[n.toLowerCase()]; if(h&&h.k) return h.k; const
 
 /* cena pozycji (za całą pozycję, zł) — liczba albo null */
 const zkCena = v => { if(v===null||v===undefined||v==='') return null; const n=typeof v==='number'?v:parseFloat(String(v).replace(/\s/g,'').replace(',','.').replace(/zł$/i,'')); return isFinite(n)&&n>=0?Math.round(n*100)/100:null; };
-const zkSuma = L => L.reduce((a,x)=>a+(x.p||0),0);
+/* cena = za sztukę / kg / litr; wartość pozycji = cena × ilość („2”, „3 szt”, „1,5 kg”); przy g, dag, ml — cena za całość */
+const zkMnoz = q => { const m=/^(\d+(?:[.,]\d+)?)\s*([a-ząćęłńóśźż.]*)/i.exec(String(q||'').trim()); if(!m) return 1; const n=parseFloat(m[1].replace(',','.')); return (/^(g|dag|ml)$/i.test(m[2])||!(n>0))?1:n; };
+const zkWart = x => x.p===null?0:Math.round(x.p*zkMnoz(x.q)*100)/100;
+const zkSuma = L => L.reduce((a,x)=>a+zkWart(x),0);
 const zkZl = v => fmt(v,2)+' zł';
 const zkINorm = x => ({ id:String(x.id||uid('zi')), n:String(x.n||'').trim().slice(0,80), q:String(x.q||'').trim().slice(0,20), p:zkCena(x.p), k:ZK_KAT.includes(x.k)?x.k:'Inne', d:!!x.d, c:+x.c||Date.now() });
 const zkNorm = (id,v={}) => { let it=v.it; if(typeof v.j==='string'){ try{ it=JSON.parse(v.j); }catch(e){ it=[]; } }
@@ -83,7 +86,8 @@ function zkHtml(){
       ${zkUi.ed===x.id?`<form class="zk-edf"><input name="n" value="${esc(x.n)}" maxlength="80" aria-label="Nazwa produktu" required><button type="submit">OK</button></form>`
         :`<span class="zk-n" data-zkact="ck">${esc(x.n)}</span><button type="button" class="zk-ed" data-zkact="ed" aria-label="Zmień nazwę: ${esc(x.n)}" title="Zmień nazwę"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg></button>`}
       <input class="zk-q" data-zkq value="${esc(x.q)}" placeholder="ilość" aria-label="Ilość: ${esc(x.n)}" autocomplete="off">
-      <label class="zk-pw"><input class="zk-p" data-zkp value="${x.p!==null?esc(fmt(x.p,2)):''}" placeholder="cena" inputmode="decimal" aria-label="Cena: ${esc(x.n)}" autocomplete="off"><span>zł</span></label>
+      <label class="zk-pw" title="Cena za sztukę (albo za kg / litr)"><input class="zk-p" data-zkp value="${x.p!==null?esc(fmt(x.p,2)):''}" placeholder="cena" inputmode="decimal" aria-label="Cena za sztukę: ${esc(x.n)}" autocomplete="off"><span>zł</span></label>
+      <span class="zk-w" title="Ilość × cena">${x.p!==null&&zkMnoz(x.q)!==1?'= '+zkZl(zkWart(x)):''}</span>
       ${x.d?'':`<select class="zk-dz" data-zkdz aria-label="Dział: ${esc(x.n)}">${ZK_KAT.map(k=>`<option${k===x.k?' selected':''}>${esc(k)}</option>`).join('')}</select>`}
       <button type="button" class="zk-x" data-zkact="del" aria-label="Usuń ${esc(x.n)}">×</button></li>`;
   return `<div class="zk">
@@ -108,6 +112,8 @@ function zkHtml(){
       ${wDz.length?wDz.map(([k,L])=>`<section class="zk-dzial"><h3>${esc(k)}</h3><ul>${L.map(poz).join('')}</ul></section>`).join('')
         :`<p class="zk-pusto">${l.it.length?'Wszystko w koszyku 🎉':'Lista jest pusta — dopisz coś wyżej albo kliknij „Często kupujesz”.'}</p>`}
       ${kup.length?`<section class="zk-dzial zk-kosz"><h3><button type="button" class="zk-kt" data-zkact="kup" aria-expanded="${zkUi.kup}">W koszyku (${kup.length})${zkSuma(kup)?' · '+zkZl(zkSuma(kup)):''} <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button><button type="button" class="zk-lnk" data-zkact="wyczysc">Wyczyść kupione</button></h3>${zkUi.kup?`<ul>${kup.map(poz).join('')}</ul>`:''}</section>`:''}
+      ${(()=>{ const a=zkSuma(doK), b=zkSuma(kup), bez=l.it.filter(x=>x.p===null).length; if(!a&&!b) return '';
+        return `<div class="zk-pods" aria-label="Podsumowanie kosztów"><div><span class="label">Do kupienia</span><b>${zkZl(a)}</b></div><div><span class="label">W koszyku</span><b>${zkZl(b)}</b></div><div class="raz"><span class="label">Razem</span><b>${zkZl(a+b)}</b></div>${bez?`<p>${bez} ${bez===1?'pozycja':'pozycje'} bez ceny — nie liczą się do sumy</p>`:''}</div>`; })()}
       <div class="zk-stopka">
         ${zkUi.wyd?`<form class="zk-wyd"><span class="label">Paragon</span><input name="a" inputmode="decimal" placeholder="kwota, np. 87,40" aria-label="Kwota z paragonu" required value="${zkSuma(kup)?esc(fmt(zkSuma(kup),2).replace(/\s/g,'')):''}">
           <select name="kat" aria-label="Kategoria">${(typeof FIN_KAT_WYD!=='undefined'?FIN_KAT_WYD:['Jedzenie']).map(k=>`<option${k==='Jedzenie'?' selected':''}>${esc(k)}</option>`).join('')}</select>
