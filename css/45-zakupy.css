@@ -66,3 +66,21 @@
 }
 .zk-q::placeholder{color:transparent}
 .zk-it:hover .zk-q::placeholder,.zk-q:focus::placeholder{color:var(--muted);opacity:.6}
+/* cena i edycja nazwy */
+.zk-ed{flex:none;width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;opacity:.35;display:grid;place-items:center;padding:0}
+.zk-ed svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zk-it:hover .zk-ed,.zk-ed:focus{opacity:1}
+.zk-edf{flex:1;display:flex;gap:6px;min-width:0}
+.zk-edf input{flex:1;min-width:0;height:34px;padding:0 10px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px}
+.zk-edf button{height:34px;padding:0 12px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.zk-pw{display:inline-flex;align-items:center;gap:2px;color:var(--muted);font-size:12.5px}
+.zk-p{width:64px;height:32px;padding:0 6px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font-size:13.5px;text-align:right}
+.zk-p:hover,.zk-p:focus{border-color:var(--line);background:var(--bg)}
+.zk-p::placeholder{color:transparent}
+.zk-it:hover .zk-p::placeholder,.zk-p:focus::placeholder{color:var(--muted);opacity:.6}
+.zk-p.zle{border-color:var(--bad,#d64545)}
+.zk-sub b{color:var(--ink)}
+@media (max-width:620px){ .zk-p{width:52px} .zk-ed{opacity:.6} .zk-dz{display:none} }
+.zk-it .zk-n{flex:0 1 auto}
+.zk-it .zk-ed{margin-right:auto}
+.zk-it.done .zk-n{flex:1}
