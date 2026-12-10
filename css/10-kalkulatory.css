@@ -148,5 +148,5 @@ td.mx-pct{color:var(--muted);width:70px}
 .mx-tmv{width:28px;height:28px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);font-size:14px;line-height:1;cursor:pointer}
 .mx-tmv:hover{color:var(--ink);border-color:var(--accent)}
 .mx-test:first-child .mx-tmv[data-mxact="tup"],.mx-test:last-child .mx-tmv[data-mxact="tdn"]{opacity:.3;pointer-events:none}
-.mx-test.mx-mv{animation:mxMv .45s ease}
-@keyframes mxMv{from{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}to{background:var(--surface)}}
+.mx-test.mx-przes{animation:mxPrzes .45s ease}
+@keyframes mxPrzes{from{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}to{background:var(--surface)}}

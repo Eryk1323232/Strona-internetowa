@@ -232,7 +232,7 @@ document.addEventListener('click', e=>{
   if(a==='rmph'){ b.closest('.mx-ph').remove(); return; }
   if(a==='rmtest'){ b.closest('.mx-test').remove(); return; }
   if(a==='tup'||a==='tdn'){ const r=b.closest('.mx-test'), o=a==='tup'?r.previousElementSibling:r.nextElementSibling; if(!o) return;   /* kolejność zapisuje się z kolejności w formularzu */
-    a==='tup'?o.before(r):o.after(r); r.classList.remove('mx-mv'); void r.offsetWidth; r.classList.add('mx-mv'); b.focus(); return; }
+    a==='tup'?o.before(r):o.after(r); r.classList.remove('mx-przes'); void r.offsetWidth; r.classList.add('mx-przes'); b.focus(); return; }
   if(a==='del'){ if(!b.dataset.marm){ b.dataset.marm='1'; b.textContent='Usuń?'; b.classList.add('armed'); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.marm; b.textContent='×'; b.classList.remove('armed'); } },3000); return; }
     const id=b.dataset.id, k=mxM.set; MXS[k]=MXS[k].filter(m=>m.id!==id); saveMx(k); mxRefresh(); cloud(db=>db.collection(MXC[k].col).doc(id).delete()); }
 });
