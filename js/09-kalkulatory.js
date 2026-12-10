@@ -128,7 +128,8 @@ function mxTestRow(t,C){ C=C||MXC[mxM.set]; return `<div class="mx-test"><div cl
     <label><span class="mx-sl">Wynik z badania</span><input name="tr" value="${esc(t.r)}" placeholder="${esc(C.tr)}" autocomplete="off"></label>
     <label class="w"><span class="mx-sl">Uwagi do badania</span><textarea name="tno" rows="2" placeholder="np. średnia z 3 pomiarów">${esc(t.note)}</textarea></label>
     <div class="w"><span class="mx-sl">Zdjęcia z badania</span><div class="mx-phs">${(t.z||[]).map(mxPhHtml).join('')}<button type="button" class="mx-phadd" data-mxact="addph" title="Dodaj zdjęcie (albo wklej Ctrl+V w polach tego badania)"><span aria-hidden="true">+</span>Zdjęcie</button></div></div></div>
-    <button type="button" class="g-del" data-mxact="rmtest" aria-label="Usuń badanie">×</button></div>`; }
+    <div class="mx-tbtn"><button type="button" class="g-del" data-mxact="rmtest" aria-label="Usuń badanie" title="Usuń badanie">×</button>
+      <button type="button" class="mx-tmv" data-mxact="tup" aria-label="Przesuń badanie w górę" title="W górę">↑</button><button type="button" class="mx-tmv" data-mxact="tdn" aria-label="Przesuń badanie w dół" title="W dół">↓</button></div></div>`; }
 function mxSum(){ const f=$('form.mx-form'); if(!f) return; const rows=[...f.querySelectorAll('.mx-row')];
   const vals=rows.map(r=>({v:gNum(r.querySelector('[name=pv]').value)||0, u:r.querySelector('[name=pu]').value}));
   const units=[...new Set(vals.map(x=>x.u))], tot=vals.reduce((a,x)=>a+x.v,0), el=$('#mxSum');
@@ -230,6 +231,8 @@ document.addEventListener('click', e=>{
   if(a==='addph'){ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.multiple=true; const box=b.closest('.mx-phs'); i.onchange=()=>mxPhDodaj([...i.files], box); i.click(); return; }
   if(a==='rmph'){ b.closest('.mx-ph').remove(); return; }
   if(a==='rmtest'){ b.closest('.mx-test').remove(); return; }
+  if(a==='tup'||a==='tdn'){ const r=b.closest('.mx-test'), o=a==='tup'?r.previousElementSibling:r.nextElementSibling; if(!o) return;   /* kolejność zapisuje się z kolejności w formularzu */
+    a==='tup'?o.before(r):o.after(r); r.classList.remove('mx-mv'); void r.offsetWidth; r.classList.add('mx-mv'); b.focus(); return; }
   if(a==='del'){ if(!b.dataset.marm){ b.dataset.marm='1'; b.textContent='Usuń?'; b.classList.add('armed'); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.marm; b.textContent='×'; b.classList.remove('armed'); } },3000); return; }
     const id=b.dataset.id, k=mxM.set; MXS[k]=MXS[k].filter(m=>m.id!==id); saveMx(k); mxRefresh(); cloud(db=>db.collection(MXC[k].col).doc(id).delete()); }
 });
