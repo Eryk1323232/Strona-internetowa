@@ -144,7 +144,8 @@ document.addEventListener('change', e=>{
     else if(f==='p'){ if(!isNaN(pxEval(v))) s.p=String(v).replace(/,/g,'.').replace(/\s+/g,'')||'0'; }
     else if(f==='co'){ const x=pxEval(v); if(!isNaN(x)&&x>=1) s.co=Math.round(x); }
     else if(f==='tryb'){ /* anulowanie: subskrypcja działa do końca opłaconego okresu */
-      if(v==='anul' && s.tryb!=='anul' && !s.do){ const c=subCalc(s); s.do=c.nast?subISO(c.nast):todayISO(); }
+      /* data końca = najbliższa płatność; stara data z wcześniejszego anulowania (już minęła) nie jest brana */
+      if(v==='anul' && s.tryb!=='anul' && (!s.do || s.do<todayISO())){ const c=subCalc({...s, tryb:'auto', do:''}); s.do=c.nast?subISO(c.nast):todayISO(); }
       s.tryb=v; }
     else if(f==='pl'){ s.pl=v.trim(); }
     else if(f==='od'||f==='do'||f==='j'){ s[f]=v; }
