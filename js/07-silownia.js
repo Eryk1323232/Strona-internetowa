@@ -148,14 +148,15 @@ function planHtml(){
       return `<button type="button" class="pl-card" data-tract="pick" data-pid="${esc(p.id)}"><span class="label">Plan</span><b>${esc(p.n)}</b>
         <span class="pl-cmeta">${plCnt(p.days.length,'dzień','dni','dni')} · ${plCnt(p.days.reduce((a,d)=>a+d.ex.length,0),'ćwiczenie','ćwiczenia','ćwiczeń')}</span>
         <span class="pl-cfoot"><span>${last?'ostatnio '+dPL(last.d)+' · '+esc(last.dn):'jeszcze nie robiony'}</span><span class="ht-go" aria-hidden="true">→</span></span></button>`; }).join('')}
-    <form class="pl-new pl-card pl-cnew"><span class="label">Nowy plan</span><input name="n" placeholder="+ Nazwa planu" aria-label="Nazwa nowego planu" autocomplete="off" maxlength="60"></form></div>`;
+    <form class="pl-new pl-card pl-cnew"><span class="label">Nowy plan</span><input name="n" placeholder="+ Nazwa planu" aria-label="Nazwa nowego planu" autocomplete="off" maxlength="60"></form></div>
+    <div class="pl-io"><button type="button" class="td-btn" data-plioopen>⇪ Importuj plan z pliku</button><span class="gr-hint">.txt, .csv, .json albo wklejony tekst — eksport w okienku planu</span></div>`;
 }
 /* edycja jednego planu (w okienku) */
 function planEditHtml(P){
   const cur=PL.find(p=>p.id===P); if(!cur) return '<p class="nt-none">Plan został usunięty.</p>';
   const days=cur.days.map(d=>{ const k=`${P}|${d.id}`;
     return `<div class="day"><div class="day-head"><input class="pl-in pl-dname" data-pk="${esc(k)}||n" value="${esc(d.n)}" placeholder="Nazwa dnia" aria-label="Nazwa dnia">
-      <input class="pl-in pl-tag" data-pk="${esc(k)}||tag" value="${esc(d.tag)}" placeholder="opis" aria-label="Opis dnia" maxlength="20">
+      <input class="pl-in pl-tag" data-pk="${esc(k)}||tag" value="${esc(d.tag)}" placeholder="opis" aria-label="Opis dnia" maxlength="40">
       <button type="button" class="g-del" data-pact="delday" data-pid="${esc(P)}" data-did="${esc(d.id)}" aria-label="Usuń dzień">×</button></div>
       <div class="tbl-wrap" style="border:0"><table class="pl-t"><thead><tr><th>Ćwiczenie</th><th class="n">Serie</th><th class="n">Powt.</th><th class="n">RIR</th><th></th></tr></thead><tbody>
       ${d.ex.map(e=>{ const ek=`${k}|${e.id}`; return `<tr><td><input class="pl-in pl-ex" data-pk="${esc(ek)}|n" value="${esc(e.n)}" title="${esc(e.n)}" aria-label="Nazwa ćwiczenia"></td>
@@ -167,6 +168,7 @@ function planEditHtml(P){
       <form class="pl-addex" data-pid="${esc(P)}" data-did="${esc(d.id)}"><input name="n" placeholder="+ Dodaj ćwiczenie" aria-label="Nazwa nowego ćwiczenia" autocomplete="off" maxlength="80"></form></div>`; }).join('');
   return `<div class="pl-head"><input class="pl-in pl-pname" data-pk="${esc(P)}|||n" value="${esc(cur.n)}" aria-label="Nazwa planu" maxlength="60">
       <span class="pl-meta">${plCnt(cur.days.length,'dzień','dni','dni')} · ${plCnt(cur.days.reduce((a,d)=>a+d.ex.length,0),'ćwiczenie','ćwiczenia','ćwiczeń')}</span>
+      <span class="pl-exp"><span class="label">Eksport</span><button type="button" class="td-btn" data-plioexp="pdf" data-pid="${esc(P)}">PDF</button><button type="button" class="td-btn" data-plioexp="txt" data-pid="${esc(P)}" title="Czytelny tekst — można go poprawić i wczytać z powrotem">.txt</button><button type="button" class="td-btn" data-plioexp="json" data-pid="${esc(P)}">.json</button></span>
       <button type="button" class="td-btn" data-pact="delplan" data-pid="${esc(P)}">Usuń plan</button></div>
     <div class="plan">${days}<button type="button" class="pl-addday" data-pact="addday" data-pid="${esc(P)}"><span>+</span>Dodaj dzień</button></div>`;
 }

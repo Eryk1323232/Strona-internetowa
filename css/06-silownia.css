@@ -252,3 +252,17 @@ table.tr-ht td:first-child{padding-right:14px;width:42%}
 .tr-sw-plus:hover{background:var(--accent);color:var(--accent-ink)}
 .tr-sw-msg{margin:6px 2px 0;font-size:12.5px;color:var(--ok)} .tr-sw-msg:empty{display:none}
 @media (max-width:560px){ .tr-sw-plus{padding:0 10px;font-size:12px} }
+/* eksport / import planów (js/57-silownia-plany-io.js) */
+.pl-io{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.pl-exp{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.plio{width:min(820px,100%)}
+.plio-src{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.plio-plik{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 13.5px var(--f-body);cursor:pointer}
+.plio-txt{width:100%;box-sizing:border-box;min-height:150px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+.plio-pod{margin-top:12px}
+.plio-nazwa{max-width:360px;margin-bottom:10px}
+.plio-dni{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;max-height:40vh;overflow-y:auto}
+.plio-d{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.plio-d b small{font-weight:400;color:var(--muted)}
+.plio-d ol{margin:6px 0 0;padding-left:20px;font-size:13px}
+.plio-d li{margin:2px 0} .plio-d li em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
