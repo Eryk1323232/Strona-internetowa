@@ -37,36 +37,54 @@ Dzień 3: Legs (nogi)
 function plioParsuj(txt){
   txt=String(txt||'').replace(/\r/g,'').trim(); if(!txt) return null;
   if(/^[\[{]/.test(txt)){ try{ const j=JSON.parse(txt), p=Array.isArray(j)?j[0]:(j.plan||j); if(p&&Array.isArray(p.days)) return {n:String(p.n||p.name||'Wczytany plan'), days:p.days.map(d=>({n:String(d.n||d.name||'Dzień'), tag:String(d.tag||''), ex:(d.ex||d.exercises||[]).map(e=>Array.isArray(e)?{n:String(e[0]||''), s:String(e[1]??''), r:String(e[2]??''), rir:String(e[3]??'')}:{n:String(e.n||e.name||''), s:String(e.s??e.sets??''), r:String(e.r??e.reps??''), rir:String(e.rir??'')}).filter(e=>e.n)}))}; }catch(e){} }
-  const P={n:'', days:[]}; let dz=null;
-  const nowyDzien=(n,tag='')=>{ dz={n:n.trim()||('Dzień '+(P.days.length+1)), tag:tag.trim(), ex:[]}; P.days.push(dz); };
-  const linie=txt.split('\n');
-  for(let raw of linie){
-    let l=raw.trim(); if(!l || /^[-=_*]{3,}$/.test(l)) continue;
-    l=l.replace(/\*\*/g,'');
+  const P={n:'', days:[]}; let dz=null, kolMapa=null;
+  const nowyDzien=(n,tag='')=>{ n=n.trim(); tag=tag.trim();
+    const tm=/^(.*?)\s*\((.+)\)\s*$/.exec(n); if(tm){ n=tm[1]; tag=tag||tm[2]; }
+    const dm=/^(?:dzień|dzien|day|trening|sesja)\s*[\wąćęłńóśźż]*\s*[:\-–—]\s*(.+)$/i.exec(n); if(dm) n=dm[1].trim();
+    const sm=/^(.+?)\s+[-–—]\s+(.+)$/.exec(n); if(sm && !tag){ n=sm[1]; tag=sm[2]; }
+    dz={n:n||('Dzień '+(P.days.length+1)), tag, ex:[]}; kolMapa=null; P.days.push(dz); };
+  /* linia → komórki tabeli (|, ;, tabulator; tabela Markdown z | na brzegach) */
+  const komorki = l => { const t=l.replace(/^\|/,'').replace(/\|$/,''); const k=t.split(/\s*[|;\t]\s*/).map(x=>x.trim()); return k.length>=2?k:null; };
+  const czyNaglowekTabeli = k => k && k.some(x=>/^(ćwiczenie|cwiczenie|exercise|nazwa)$/i.test(x)) && !k.some(x=>/^\d/.test(x));
+  const mapaZNaglowka = k => { const m={}; k.forEach((x,i)=>{ x=x.toLowerCase();
+    if(/^(#|lp\.?|nr)$/.test(x)) m.lp=i; else if(/ćwicz|cwicz|exerc|nazwa/.test(x)) m.n=i; else if(/^seri|^sets?$/.test(x)) m.s=i;
+    else if(/powt|reps?|zakres/.test(x)) m.r=i; else if(/rir|rpe/.test(x)) m.rir=i; }); return m.n!=null?m:null; };
+  /* czy linia to ćwiczenie z parametrami (a nie nagłówek) */
+  const czyDane = l => { const k=komorki(l); if(k) return czyNaglowekTabeli(k) || /\d|max/i.test(k.slice(1).join(' '));
+    return /\d+\s*[x×]\s*(\d|max)/i.test(l) || /(?:rir|@)\s*:?\s*\d/i.test(l) || (l.split(',').length>=3 && /^\s*\d/.test(l.split(',')[1]||'')); };
+  const czyMeta = l => /^\d+\s*(dni|dzień|dzien|treningi?|razy|x\s*w\s*tygodniu|tyg)/i.test(l) || /^(poziom|cel|czas|częstotliwość|uwagi?)\s*:/i.test(l);
+  const linie=txt.split('\n').map(x=>x.replace(/\*\*/g,'').trim());
+  const nastepna = i => { for(let j=i+1;j<linie.length;j++){ const x=linie[j]; if(x && !/^[-=_*|:\s]{3,}$/.test(x)) return x; } return ''; };
+  for(let i=0;i<linie.length;i++){
+    let l=linie[i]; if(!l || /^[-=_*|:\s]{3,}$/.test(l)) continue;   /* puste, linie oddzielające, separator tabeli Markdown */
     let m;
     if((m=/^(?:plan|nazwa planu|program)\s*[:\-–]\s*(.+)$/i.exec(l))){ P.n=m[1].trim(); continue; }
-    if((m=/^#\s+(.+)$/.exec(l)) && !P.n && !P.days.length){ P.n=m[1].trim(); continue; }
-    /* nagłówek dnia */
-    const hd=/^#{2,4}\s*(.+)$/.exec(l) || /^((?:dzień|dzien|day|trening|sesja)\s*[\w\dA-Z]*.*?)\s*:?\s*$/i.exec(l) && !/\d+\s*[x×]\s*\d/.test(l) ? (/^#{2,4}\s*(.+)$/.exec(l)||[null,l]) : null;
-    const dniTyg=/^(poniedziałek|wtorek|środa|czwartek|piątek|sobota|niedziela|pon|wt|śr|czw|pt|sob|nd)\b/i.test(l) && !/\d+\s*[x×]\s*\d/.test(l);
-    if(hd || dniTyg || (/:$/.test(l) && !/\d/.test(l.slice(-6)))){
-      let t=(hd?hd[1]:l).replace(/:$/,'').trim(), tag='';
-      const tm=/^(.*?)\s*\((.+)\)\s*$/.exec(t); if(tm){ t=tm[1]; tag=tm[2]; }
-      const dm=/^((?:dzień|dzien|day|trening|sesja)\s*[\w\d]*)\s*[:\-–]\s*(.+)$/i.exec(t); if(dm){ t=dm[2]; }
-      nowyDzien(t, tag); continue; }
+    if(czyMeta(l)) continue;
+    const k=komorki(l);
+    if(czyNaglowekTabeli(k)){ kolMapa=mapaZNaglowka(k); if(!dz) nowyDzien('Dzień 1'); kolMapa=mapaZNaglowka(k); continue; }
+    if(!czyDane(l)){
+      const h=l.replace(/^#{1,4}\s*/,'').replace(/:$/,'').trim(), nx=nastepna(i);
+      /* nazwa planu: pierwszy nagłówek, po którym nie ma od razu ćwiczeń */
+      if(!P.n && !P.days.length && (/^#\s/.test(l) || (nx && !czyDane(nx)))){ P.n=h; continue; }
+      /* nagłówek dnia: „Dzień…”, „## …”, „…:”, dzień tygodnia albo linia, po której zaczynają się ćwiczenia */
+      if(/^#{1,4}\s/.test(l) || /:$/.test(l) || /^(dzień|dzien|day|trening|sesja)\b/i.test(l) || /^(poniedziałek|wtorek|środa|czwartek|piątek|sobota|niedziela)\b/i.test(l) || !dz || (nx && czyDane(nx) && !czyDane(l) && dz.ex.length)){ nowyDzien(h); continue; }
+    }
     /* ćwiczenie */
-    l=l.replace(/^(?:[-•*·]|\d+[.)])\s*/,'');
     let n='', s='', r='', rir='';
-    const kol=l.split(/\s*[|;\t]\s*/);
-    if(kol.length>=2 && kol[0] && /\d/.test(kol.slice(1).join(''))){ [n,s,r,rir]=[kol[0],kol[1]||'',kol[2]||'',kol[3]||'']; }
+    if(k){ let c=k;
+      if(kolMapa){ n=c[kolMapa.n]||''; s=kolMapa.s!=null?c[kolMapa.s]||'':''; r=kolMapa.r!=null?c[kolMapa.r]||'':''; rir=kolMapa.rir!=null?c[kolMapa.rir]||'':''; }
+      else { if(/^\d+[.)]?$/.test(c[0]) && c.length>=3 && !/^\d/.test(c[1])) c=c.slice(1);   /* kolumna „#” z numerem */
+        [n,s,r,rir]=[c[0],c[1]||'',c[2]||'',c[3]||'']; } }
     else if(l.split(',').length>=3 && /^\s*\d/.test(l.split(',')[1])){ const c=l.split(',').map(x=>x.trim()); [n,s,r,rir]=[c[0],c[1],c[2],c[3]||'']; }
-    else { m=/^(.*?)[\s—–:-]*(\d+)\s*[x×]\s*([\d]+(?:\s*[-–]\s*\d+)?)(?:\s*(?:@\s*rir|rir|@)\s*:?\s*([\d]+(?:[-–]\d+)?))?\s*$/i.exec(l);
-      if(m){ n=m[1]; s=m[2]; r=m[3].replace(/\s/g,'').replace('–','-'); rir=m[4]||''; }
+    else { l=l.replace(/^(?:[-•*·]|\d+[.)])\s*/,'');
+      m=/^(.*?)[\s—–:-]*(\d+)\s*[x×]\s*(\d+(?:\s*[-–]\s*\d+)?|max)(?:\s*(?:@\s*rir|rir|@)\s*:?\s*(\d+(?:[-–]\d+)?))?\s*$/i.exec(l);
+      if(m){ n=m[1]; s=m[2]; r=m[3]; rir=m[4]||''; }
       else { n=l; const rm=/(?:@\s*rir|rir|@)\s*:?\s*(\d+)/i.exec(l); if(rm){ rir=rm[1]; n=l.slice(0,rm.index); } } }
-    n=n.replace(/[\s—–:-]+$/,'').trim(); s=String(s).replace(/\D/g,''); rir=String(rir).replace(/[^\d-]/g,'');
+    n=n.replace(/^(?:[-•*·]|\d+[.)])\s+/,'').replace(/[\s—–:-]+$/,'').trim();
+    s=String(s).replace(/\D/g,''); r=String(r).replace(/\s/g,'').replace(/–/g,'-'); if(/^max$/i.test(r)) r='MAX'; rir=String(rir).replace(/[^\d-]/g,'');
     if(!n) continue;
     if(!dz) nowyDzien('Dzień 1');
-    dz.ex.push({n:n.slice(0,80), s, r:String(r).trim(), rir});
+    dz.ex.push({n:n.slice(0,80), s, r, rir});
   }
   P.days=P.days.filter(d=>d.ex.length);
   if(!P.days.length) return null;
