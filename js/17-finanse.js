@@ -54,10 +54,10 @@ const finCfgNorm = (v={}) => ({od:finIso(v.od)?v.od:todayISO(), sg:finR(v.sg), s
 /* słowa → kategorie (szybkie dodawanie w wyszukiwarce, js/36): [{w słowo/fraza małymi literami, kat}]; w Arkuszu jako tekst JSON */
 function finSlowaNorm(L){ if(typeof L==='string'){ try{ L=JSON.parse(L); }catch(e){ L=[]; } } if(!Array.isArray(L)) return [];
   const byl=new Set(); return L.map(x=>({w:String(x&&x.w||'').trim().toLowerCase().slice(0,40), kat:String(x&&x.kat||'').slice(0,40)})).filter(x=>x.w&&x.kat&&!byl.has(x.w)&&byl.add(x.w)).slice(0,200); }
-/* wyjazdy (js/58): [{id, n nazwa, od, do, b budżet (0 = bez), x [id wpisów pominiętych]}]; w Arkuszu jako tekst JSON */
+/* wyjazdy (js/58): [{id, n nazwa, od, do, b budżet (0 = bez), x [id wpisów pominiętych], p [id wcześniejszych wydatków dołączonych ręcznie]}]; w Arkuszu jako tekst JSON */
 function finWyNorm(L){ if(typeof L==='string'){ try{ L=JSON.parse(L); }catch(e){ L=[]; } } if(!Array.isArray(L)) return [];
   return L.filter(w=>w&&finIso(w.od)).slice(0,60).map((w,i)=>{ const od=w.od, d=finIso(w.do)&&w.do>=od?w.do:od;
-    return {id:String(w.id||'w'+(i+1)), n:String(w.n||'Wyjazd').slice(0,50), od, do:d, b:Math.max(0,finR(w.b)), x:(Array.isArray(w.x)?w.x:[]).map(String).slice(0,500)}; }); }
+    return {id:String(w.id||'w'+(i+1)), n:String(w.n||'Wyjazd').slice(0,50), od, do:d, b:Math.max(0,finR(w.b)), x:(Array.isArray(w.x)?w.x:[]).map(String).slice(0,500), p:(Array.isArray(w.p)?w.p:[]).map(String).slice(0,200)}; }); }
 /* cele z podziałem skarbonki po kolei: ma = ile z celu już jest, pct, brak */
 function finSkCele(skarb){ let rest=Math.max(0,skarb); return FIN.cfg.skCele.map(c=>{ const ma=Math.min(rest,c.k); rest=finR(rest-ma); return {...c, ma, brak:finR(c.k-ma), pct:Math.min(100,ma/c.k*100)}; }); }
 const finONorm = (id,v={}) => { const t=FIN_TYP[v.t]?v.t:'wyd', k=t==='skb'?'oszcz':(FIN_KONTA[v.k]?v.k:'glowne'), s=+v.sk||0;
