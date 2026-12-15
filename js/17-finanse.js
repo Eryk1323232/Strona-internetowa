@@ -50,10 +50,14 @@ function finCeleNorm(v){ let L=v.skCele; if(typeof L==='string'){ try{ L=JSON.pa
 /* link przy celu (np. do produktu w sklepie): tylko http(s) */
 const finLink = v => { const t=String(v||'').trim(); if(!t) return ''; const u=/^https?:\/\//i.test(t)?t:'https://'+t; try{ const x=new URL(u); return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x.href.slice(0,500):''; }catch(e){ return ''; } };
 const finLinkBtn = (l, cls='') => l?`<a class="fin-link ${cls}" href="${esc(l)}" target="_blank" rel="noopener noreferrer" title="${esc(l)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.9.9M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8a3 3 0 0 0 4.2 4.2l.9-.9"/></svg>${esc(new URL(l).hostname.replace(/^www\./,''))}</a>`:'';
-const finCfgNorm = (v={}) => ({od:finIso(v.od)?v.od:todayISO(), sg:finR(v.sg), so:finR(v.so), ss:Math.max(0,finR(v.ss)), skCele:finCeleNorm(v), slowa:finSlowaNorm(v.slowa), zak:v.zak!==false, sub:v.sub!==false, u:+v.u||0});
+const finCfgNorm = (v={}) => ({od:finIso(v.od)?v.od:todayISO(), sg:finR(v.sg), so:finR(v.so), ss:Math.max(0,finR(v.ss)), skCele:finCeleNorm(v), slowa:finSlowaNorm(v.slowa), wy:finWyNorm(v.wy), zak:v.zak!==false, sub:v.sub!==false, u:+v.u||0});
 /* słowa → kategorie (szybkie dodawanie w wyszukiwarce, js/36): [{w słowo/fraza małymi literami, kat}]; w Arkuszu jako tekst JSON */
 function finSlowaNorm(L){ if(typeof L==='string'){ try{ L=JSON.parse(L); }catch(e){ L=[]; } } if(!Array.isArray(L)) return [];
   const byl=new Set(); return L.map(x=>({w:String(x&&x.w||'').trim().toLowerCase().slice(0,40), kat:String(x&&x.kat||'').slice(0,40)})).filter(x=>x.w&&x.kat&&!byl.has(x.w)&&byl.add(x.w)).slice(0,200); }
+/* wyjazdy (js/58): [{id, n nazwa, od, do, b budżet (0 = bez), x [id wpisów pominiętych]}]; w Arkuszu jako tekst JSON */
+function finWyNorm(L){ if(typeof L==='string'){ try{ L=JSON.parse(L); }catch(e){ L=[]; } } if(!Array.isArray(L)) return [];
+  return L.filter(w=>w&&finIso(w.od)).slice(0,60).map((w,i)=>{ const od=w.od, d=finIso(w.do)&&w.do>=od?w.do:od;
+    return {id:String(w.id||'w'+(i+1)), n:String(w.n||'Wyjazd').slice(0,50), od, do:d, b:Math.max(0,finR(w.b)), x:(Array.isArray(w.x)?w.x:[]).map(String).slice(0,500)}; }); }
 /* cele z podziałem skarbonki po kolei: ma = ile z celu już jest, pct, brak */
 function finSkCele(skarb){ let rest=Math.max(0,skarb); return FIN.cfg.skCele.map(c=>{ const ma=Math.min(rest,c.k); rest=finR(rest-ma); return {...c, ma, brak:finR(c.k-ma), pct:Math.min(100,ma/c.k*100)}; }); }
 const finONorm = (id,v={}) => { const t=FIN_TYP[v.t]?v.t:'wyd', k=t==='skb'?'oszcz':(FIN_KONTA[v.k]?v.k:'glowne'), s=+v.sk||0;
@@ -69,7 +73,7 @@ try{ const s=JSON.parse(store.get('finStale','null')); if(Array.isArray(s)) FIN.
 const saveFin = () => { store.set('finOps', JSON.stringify(FIN.ops)); store.set('finCfg', JSON.stringify(FIN.cfg)); store.set('finStale', JSON.stringify(FIN.stale)); };
 const finPushS = x => { const {id,...d}=x; cloud(db=>db.collection('finStale').doc(id).set(d)); };
 const finPushO = x => { const {id,...d}=x; cloud(db=>db.collection('finOps').doc(id).set(d)); };
-const finPushCfg = () => cloud(db=>db.collection('finCfg').doc('cfg').set({...FIN.cfg, skCele:JSON.stringify(FIN.cfg.skCele), slowa:JSON.stringify(FIN.cfg.slowa)}));
+const finPushCfg = () => cloud(db=>db.collection('finCfg').doc('cfg').set({...FIN.cfg, skCele:JSON.stringify(FIN.cfg.skCele), slowa:JSON.stringify(FIN.cfg.slowa), wy:JSON.stringify(FIN.cfg.wy)}));
 
 let finM = false;                                   /* czy okienko jest otwarte */
 let finOkres = FIN_OKRES[store.get('finOkres','d')] ? store.get('finOkres','d') : 'd';
@@ -254,6 +258,7 @@ function finModalHtml(){
   return `<div class="tr-top"><div><span class="label">Pieniądze</span><h2>Finanse</h2></div>${close}</div>
     ${cells}
     <section class="bk-sec">${add}</section>
+    ${typeof finWyHtml==='function'?`<section class="bk-sec fin-wy"><h3>Wyjazdy</h3>${finWyHtml(F)}</section>`:''}
     <section class="bk-sec fin-skarb"><h3>Skarbonka</h3>${finSkHtml(F)}</section>
     <section class="bk-sec"><h3>Stałe wpływy i opłaty</h3>${finStaleHtml(F)}</section>
     <section class="bk-sec"><h3>Średnie</h3>${avg}</section>
@@ -445,7 +450,7 @@ function finWidgetData(){
   const F=finCalc(), td=F.td;
   const dzis=FIN.ops.filter(o=>o.t==='wyd' && o.d===td).sort((a,b)=>b.c-a.c);
   const dzisSuma=F.liczone.filter(o=>o.t==='wyd' && o.d===td).reduce((s,o)=>s+o.a,0);
-  return `<div class="wf-sum"><div><span class="label">Dziś wydane</span><b class="${dzisSuma?'bk-minus':''}">${fmt(dzisSuma,2)} zł</b></div>
+  return `${typeof finWyWidget==='function'?finWyWidget():''}<div class="wf-sum"><div><span class="label">Dziś wydane</span><b class="${dzisSuma?'bk-minus':''}">${fmt(dzisSuma,2)} zł</b></div>
       <div><span class="label">Zostaje do końca miesiąca</span><b class="${finCls(F.zostaje)}">${fmt(F.zostaje,2)} zł</b><small>${fmt(F.zostaje/F.dniDoKonca,2)} zł / dzień</small></div></div>
     ${dzis.length?`<ul class="wf-list">${dzis.map(o=>`<li><span class="fin-tag">${esc(o.kat||'Inne')}</span><span class="wf-n">${esc(o.n)}</span><span class="wf-k">${FIN_KR[o.k]}</span><b>−${fmt(o.a,2)}</b><button type="button" class="g-del" data-findel="${esc(o.id)}" aria-label="Usuń wydatek">×</button></li>`).join('')}</ul>`:''}`;
 }
