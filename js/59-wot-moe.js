@@ -12,6 +12,7 @@ const moeNorm = (id,v={}) => { const n=k=>{ const x=Math.round(+String(v[k]??'')
   return {id:String(id), n:String(v.n||'').trim().slice(0,40), tier:Math.max(1,Math.min(11,+v.tier||10)), nac:String(v.nac||'').slice(0,30), cel, mam:Math.max(0,Math.min(3,+v.mam||0)), w1:n('w1'), w2:n('w2'), w3:n('w3'), o:+v.o||0}; };
 let MOE_L=[]; try{ MOE_L=(JSON.parse(store.get('wotMoe','[]'))||[]).map(x=>moeNorm(x.id,x)).filter(x=>x.n); }catch(e){ MOE_L=[]; }
 let moeOtw = store.get('moeOtw','1')!=='0', moeOk=null, moeUsun='';
+let moeGr = (()=>{ try{ return {todo:true, done:false, ...JSON.parse(store.get('moeGr','{}'))}; }catch(e){ return {todo:true, done:false}; } })();   /* które grupy rozwinięte */
 const saveMoe = () => store.set('wotMoe', JSON.stringify(MOE_L));
 const moeZapisz = x => cloud(db=>db.collection('wotMoe').doc(x.id).set({n:x.n, tier:x.tier, nac:x.nac, cel:x.cel, mam:x.mam, w1:x.w1, w2:x.w2, w3:x.w3, o:x.o}));
 function moeZChmury(docs){ MOE_L=docs.map(d=>moeNorm(d.id,d.data())).filter(x=>x.n); saveMoe(); moeRys(); if(typeof gaRefresh==='function') gaRefresh(); }
@@ -46,7 +47,9 @@ function moeListaHtml(){
       <div class="moe-ks">${ik}</div>
       <div class="moe-akc">${!done&&req[nast-1]?`<button type="button" class="td-btn" data-moelicz="${esc(x.id)}" title="Wstaw progi do kalkulatora poniżej">Licz</button>`:''}<button type="button" class="td-btn" data-moeed="${esc(x.id)}">Edytuj</button><button type="button" class="ga-rdel${moeUsun===x.id?' armed':''}" data-moedel="${esc(x.id)}" title="${moeUsun===x.id?'Kliknij jeszcze raz, żeby usunąć':'Usuń z listy'}">${moeUsun===x.id?'Usunąć?':'×'}</button></div></div>`; };
   return `<details class="moe-box"${moeOtw?' open':''}><summary><span><b>Czołgi do zmarkowania</b><small>${L.length?`${L.length} ${moeIle(L.length,'czołg','czołgi','czołgów')} · zrobione ${gotowe}`:'pusta lista'}</small></span><span class="moe-c" aria-hidden="true">▾</span></summary>
-    <div class="moe-in">${L.length?`<div class="moe-l">${L.map(wiersz).join('')}</div>`:'<p class="nt-none">Dodaj czołg, na którym robisz znaczki biegłości.</p>'}
+    <div class="moe-in">${L.length?[['todo','Do zrobienia',L.filter(x=>x.mam<x.cel)],['done','Zrobione',L.filter(x=>x.mam>=x.cel)]].filter(g=>g[2].length).map(([k,n,G])=>
+      `<details class="moe-gr" data-moegr="${k}"${moeGr[k]?' open':''}><summary><span>${n}</span><small>${G.length}</small><span class="moe-c" aria-hidden="true">▾</span></summary><div class="moe-l">${G.map(wiersz).join('')}</div></details>`).join('')
+      :'<p class="nt-none">Dodaj czołg, na którym robisz znaczki biegłości.</p>'}
     <button type="button" class="wz-add" data-moeadd>+ Dodaj czołg</button></div></details>`;
 }
 function moeRys(){ const b=$('#moeLista'); if(b) b.innerHTML=moeListaHtml(); }
@@ -94,7 +97,7 @@ document.addEventListener('click', e=>{
     if(moeUsun!==id){ moeUsun=id; moeRys(); setTimeout(()=>{ if(moeUsun===id){ moeUsun=''; moeRys(); } },3000); return; }
     MOE_L=MOE_L.filter(m=>m.id!==id); moeUsun=''; saveMoe(); cloud(db=>db.collection('wotMoe').doc(id).delete()); moeRys(); if(typeof gaRefresh==='function') gaRefresh(); }
 });
-document.addEventListener('toggle', e=>{ if(e.target.classList&&e.target.classList.contains('moe-box')){ moeOtw=e.target.open; store.set('moeOtw',moeOtw?'1':'0'); } }, true);
+document.addEventListener('toggle', e=>{ const g=e.target.dataset&&e.target.dataset.moegr; if(g){ moeGr[g]=e.target.open; store.set('moeGr',JSON.stringify(moeGr)); return; } if(e.target.classList&&e.target.classList.contains('moe-box')){ moeOtw=e.target.open; store.set('moeOtw',moeOtw?'1':'0'); } }, true);
 /* wybór znanego czołgu z podpowiedzi → tier i nacja same */
 document.addEventListener('input', e=>{ const el=e.target; if(!el.matches||!el.matches('.moe-f input[name=n]')) return;
   const z=moeZnane().get(el.value.trim().toLowerCase()); if(!z) return; const f=el.form;

@@ -8,7 +8,7 @@
 .moe-box>summary b{font-size:16px}
 .moe-box>summary small{color:var(--muted);font-size:12.5px}
 .moe-c{color:var(--muted);transition:transform .2s}
-.moe-box[open] .moe-c{transform:rotate(180deg)}
+.moe-box[open]>summary .moe-c{transform:rotate(180deg)}
 .moe-in{padding:0 18px 18px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .moe-l{width:100%;display:flex;flex-direction:column}
 .moe-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
@@ -57,3 +57,11 @@
   .moe-ks{order:3} .moe-akc{order:4}
   .moe-in{padding:0 12px 14px}
 }
+/* grupy Do zrobienia / Zrobione */
+.moe-gr{width:100%;border-top:1px solid var(--line)}
+.moe-gr>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 0;cursor:pointer;font-weight:600;font-size:14px}
+.moe-gr>summary::-webkit-details-marker{display:none}
+.moe-gr>summary small{padding:1px 8px;border-radius:999px;background:var(--bg);color:var(--muted);font-weight:600;font-size:12px}
+.moe-gr>summary .moe-c{margin-left:auto}
+.moe-gr[open]>summary .moe-c{transform:rotate(180deg)}
+.moe-gr .moe-r:first-child{border-top:1px dashed var(--line)}
