@@ -130,7 +130,7 @@ function gaWiersz(x){
   return `<tr class="${wer?'ga-r-wer':''}${x.wg==='TAK (ręcznie)'?' ga-r-dop':''}">
     <td class="ga-ik">${x.ik?`<img src="${esc(x.ik)}" alt="" loading="lazy" width="62" height="16">`:''}</td>
     <td class="ga-t"><span class="ga-tier">${GA_RZ[x.tier]||'—'}</span></td>
-    <td class="ga-nm"><b>${esc(x.n)}</b>${gaPrem(x)?'<span class="ga-prem">premium</span>':''}${x.wg==='TAK (ręcznie)'?'<span class="ga-dop" title="Dopisany w zakładce Garaż_dodatki (bez bitew)">dopisany</span>':''}${x.r?`<span class="ga-dop" title="Dodany na stronie — zniknie sam, gdy pojawi się w danych z Wargaming">dodany</span><button type="button" class="ga-rdel${gaRUsun===x.id?' armed':''}" data-gardel="${esc(x.id)}" title="${gaRUsun===x.id?'Kliknij jeszcze raz, żeby usunąć':'Usuń czołg dodany ręcznie'}">${gaRUsun===x.id?'usunąć?':'×'}</button>`:''}</td>
+    <td class="ga-nm"><b>${esc(x.n)}</b>${typeof moeIkonaDla==='function'?moeIkonaDla(x.n):''}${gaPrem(x)?'<span class="ga-prem">premium</span>':''}${x.wg==='TAK (ręcznie)'?'<span class="ga-dop" title="Dopisany w zakładce Garaż_dodatki (bez bitew)">dopisany</span>':''}${x.r?`<span class="ga-dop" title="Dodany na stronie — zniknie sam, gdy pojawi się w danych z Wargaming">dodany</span><button type="button" class="ga-rdel${gaRUsun===x.id?' armed':''}" data-gardel="${esc(x.id)}" title="${gaRUsun===x.id?'Kliknij jeszcze raz, żeby usunąć':'Usuń czołg dodany ręcznie'}">${gaRUsun===x.id?'usunąć?':'×'}</button>`:''}</td>
     <td class="ga-nac">${esc(x.nac)}</td>
     <td class="ga-typ" title="${esc(x.typ)}">${esc(GA_TYP_SKROT[x.tk]||x.typ)}</td>
     <td class="n ga-w">${wart}</td>

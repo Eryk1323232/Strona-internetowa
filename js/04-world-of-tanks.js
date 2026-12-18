@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════════
    WORLD OF TANKS + FARMING SIMULATOR
    ════════════════════════════════════════════════════════════════════════
-   WOT_TABS  – lista zakładek WoT (przepustka, obligacje, magazyn, expienie, MOE, Tryby → js/45-wot-tryby.js (dawny Ostatni Bastion), Zakupy → js/41-wot-zakupy.js, Garaż → js/42-wot-garaz.js).
+   WOT_TABS  – lista zakładek WoT (przepustka, obligacje, magazyn, expienie, MOE (lista do zmarkowania → js/59-wot-moe.js), Tryby → js/45-wot-tryby.js (dawny Ostatni Bastion), Zakupy → js/41-wot-zakupy.js, Garaż → js/42-wot-garaz.js).
    wotPanel(k) – rysuje zawartość zakładki k; wotSummary(k) – kafle z liczbami nad nią.
    S         – stan WoT (garaż, magazyn, żetony, obligacje, expienie) zapisywany w przeglądarce.
    Expienie — „światełka” przy Modułach i Potrzebnym XP: czy starcza wolnego XP z konta (fxpWolne() — wolne XP z panelu zasobów / Wargaming API, js/44-wot-zasoby.js):
@@ -12,7 +12,7 @@
    cloud(fn) – zapis do chmury (Arkusz Google, patrz 12-synchronizacja.js).
    ════════════════════════════════════════════════════════════════════════ */
 
-const WOT_TABS = [['przep','Przepustka'],['oblig','Obligacje'],['mag','Magazyn'],['gar','Garaż'],['exp','Expienie'],['moe','Kalkulator MOE'],['tryby','Tryby'],['zak','Zakupy'],['kol','Kolekcjoner'],['wyk','Wykresy']];
+const WOT_TABS = [['przep','Przepustka'],['oblig','Obligacje'],['mag','Magazyn'],['gar','Garaż'],['exp','Expienie'],['moe','MOE'],['tryby','Tryby'],['zak','Zakupy'],['kol','Kolekcjoner'],['wyk','Wykresy']];
 const TIERS = ['V','VI','VII','VIII','IX','X'];
 
 /* liczniki wyliczane ze stanu */
@@ -151,10 +151,10 @@ function wotPanel(k){
   }
   if(k==='moe'){
     const M=moeVals();
-    return `<div class="calc"><div><h3 style="margin-bottom:16px">Dane wejściowe</h3><div class="fields">
-      <div class="field"><label for="m1p">Próg 1 [%]</label><select id="m1p"><option value="0"${+M.m1p===0?" selected":""}>0%</option><option value="65"${+M.m1p===65?" selected":""}>65%</option><option value="85"${+M.m1p===85?" selected":""}>85%</option><option value="100"${+M.m1p===100?" selected":""}>100%</option></select></div>
+    return `<div id="moeLista">${typeof moeListaHtml==='function'?moeListaHtml():''}</div><h3 class="moe-kh">Kalkulator MOE</h3><div class="calc"><div><h3 style="margin-bottom:16px">Dane wejściowe</h3><div class="fields">
+      <div class="field"><label for="m1p">Próg 1 [%]</label><select id="m1p"><option value="0"${+M.m1p===0?" selected":""}>0%</option><option value="65"${+M.m1p===65?" selected":""}>65%</option><option value="85"${+M.m1p===85?" selected":""}>85%</option><option value="95"${+M.m1p===95?" selected":""}>95%</option><option value="100"${+M.m1p===100?" selected":""}>100%</option></select></div>
       <div class="field"><label for="m1v">Próg 1 [dmg]</label><input id="m1v" type="number" value="${M.m1v}"></div>
-      <div class="field"><label for="m2p">Próg 2 [%]</label><select id="m2p"><option value="0"${+M.m2p===0?" selected":""}>0%</option><option value="65"${+M.m2p===65?" selected":""}>65%</option><option value="85"${+M.m2p===85?" selected":""}>85%</option><option value="100"${+M.m2p===100?" selected":""}>100%</option></select></div>
+      <div class="field"><label for="m2p">Próg 2 [%]</label><select id="m2p"><option value="0"${+M.m2p===0?" selected":""}>0%</option><option value="65"${+M.m2p===65?" selected":""}>65%</option><option value="85"${+M.m2p===85?" selected":""}>85%</option><option value="95"${+M.m2p===95?" selected":""}>95%</option><option value="100"${+M.m2p===100?" selected":""}>100%</option></select></div>
       <div class="field"><label for="m2v">Próg 2 [dmg]</label><input id="m2v" type="number" value="${M.m2v}"></div>
       <div class="field"><label for="mp">Twój % MOE</label><input id="mp" type="number" step="0.01" value="${M.mp}"></div>
       <div class="field"><label for="mc">Twój łączony dmg</label><input id="mc" type="number" value="${M.mc}"></div>
