@@ -18,7 +18,8 @@
      Zmiana kwoty zmienia też minione miesiące — gdy stawka się zmienia, ustaw „do” starej pozycji i dodaj nową.
    finAuto()  – operacje dopisywane automatycznie ze stałych, Zakładów i Subskrypcji (tylko do odczytu).
    finCalc()  – salda, „zostaje do końca miesiąca”, średnie dzienne/tygodniowe/miesięczne.
-   Przelew między kontami: przycisk „Przelej” na kafelku konta (szybkie kwoty FIN_SZYBKIE, „Całość”, inna kwota, „Cofnij”).
+   Okienko ma zakładki (FIN_TABS / finTab), jedna funkcja finTab… na zakładkę; wpisy to wiersze, klik otwiera pola edycji (finEd).
+   Przelew między kontami: przycisk „Przelej” w wierszu konta (Przegląd) (szybkie kwoty FIN_SZYBKIE, „Całość”, inna kwota, „Cofnij”).
    SKARBONKA — wydzielona część konta oszczędnościowego (nie jest osobnym kontem w banku):
      op.sk = +1 pieniądze trafiają do skarbonki, −1 wychodzą ze skarbonki, 0 — nie dotyczy.
      • przelew główne → oszczędn. z zaznaczonym „do skarbonki” (sk +1)
@@ -184,90 +185,119 @@ function finChart(F){
     ${avg>0?`<line x1="${L}" x2="${W-R}" y1="${ay}" y2="${ay}" class="fin-avg"/><text class="lbl fin-avgl" x="${L+6}" y="${(+ay-6).toFixed(1)}" text-anchor="start">śr. wydatki ${fmt(avg,2)} zł</text>`:''}</svg>`;
 }
 
-/* ——— okienko ——— */
+/* ——— okienko: zakładki (finTab), a w nich czytelne wiersze; klik w wiersz (finEd) rozwija pola edycji ——— */
+const FIN_TABS = [['prz','Przegląd'],['his','Historia'],['sta','Statystyki'],['stl','Stałe'],['ska','Skarbonka'],['wyj','Wyjazdy'],['ust','Ustawienia']];
+let finTab='prz', finEd='';                         /* finEd: 'o|id' operacja, 's|id' stała pozycja, 'g|id' cel skarbonki */
+const finDetSt={};                                  /* rozwijane bloki, które użytkownik otworzył/zamknął (do odświeżenia strony) */
+const finDet = (key, tytul, tresc, def=false, cls='') => `<details class="fin-det ${cls}" data-findet="${esc(key)}"${(key in finDetSt?finDetSt[key]:def)?' open':''}><summary>${tytul}</summary><div class="fin-detb">${tresc}</div></details>`;
+document.addEventListener('toggle', e=>{ const k=e.target.dataset&&e.target.dataset.findet; if(k) finDetSt[k]=e.target.open; }, true);
+const finKw = v => (v<-0.004?'−':'')+fmt(Math.abs(v),2);
+const finPole = v => fmt(v,2).replace(/[\s\u00a0]/g,'');
+const finFl = (lab, pole, cls='') => `<label class="fin-fl ${cls}"><span class="label">${lab}</span>${pole}</label>`;
+const finKontoOpts = cur => Object.entries(FIN_KONTA).map(([v,n])=>`<option value="${v}"${v===cur?' selected':''}>${n}</option>`).join('');
+
 function finModalHtml(){
-  const F=finCalc(), C=FIN.cfg, k=(a,id,f)=>esc(a+'|'+id+'|'+f);
-  const close=`<button type="button" class="tr-x" data-finact="close" aria-label="Zamknij">✕</button>`;
-  const nieUst=!C.u;
-  const naDzien=F.zostaje/F.dniDoKonca;
-  const cells=`<div class="grid g4 px-cells fin-cells fin-cells5">
-    ${['glowne','oszcz'].map(kk=>{ const v=kk==='oszcz'?F.wolne:F.saldo[kk]; return `<div class="cell fin-acc${finPrz===kk?' open':''}"><span class="label">${FIN_KONTA[kk]}${kk==='oszcz'&&F.skarb>0.004?` <span class="fin-razsk" title="Całe konto: wolne + skarbonka">(${fmt(F.saldo.oszcz,2)} zł)</span> · wolne`:''}</span><span class="big ${v<-0.004?'bk-minus':''}">${fmt(v,2)}<small>zł</small></span>${kk==='oszcz'&&F.skarb>0.004?`<p class="fin-skw">na koncie ${fmt(F.saldo.oszcz,2)} zł, w tym skarbonka ${fmt(F.skarb,2)} zł</p>`:''}<p>${finSign(F.poMies[kk])} zł w tym miesiącu</p>${Math.abs(F.przMies[kk])>0.004?`<p class="fin-przm">przelewy własne: ${finSign(F.przMies[kk])} zł</p>`:''}${finPrzHtml(kk,F)}${finWyrHtml(kk,F)}</div>`; }).join('')}
-    ${finSkCell(F)}
-    <div class="cell"><span class="label">Razem</span><span class="big">${fmt(F.razem,2)}<small>zł</small></span><p>${F.skarb>0.004?'oba konta, bez skarbonki':'oba konta'}${nieUst?' · ustaw salda w „Konta” niżej':''}</p></div>
-    <div class="cell fin-zost${F.zostaje<-0.004?' over':''}"><span class="label">Zostaje do ${dPL(F.eom).slice(0,5)}</span><span class="big">${fmt(F.zostaje,2)}<small>zł</small></span>
-      <p>${F.zostaje>0?`≈ ${fmt(naDzien,2)} zł na dzień (${F.dniDoKonca} ${F.dniDoKonca===1?'dzień':'dni'})`:'na koncie głównym zabraknie pieniędzy'}${Math.abs(F.planStale)>0.004?` · ${finSign(F.planStale)} stałe`:''}${F.planSub?` · −${fmt(F.planSub,2)} subskrypcje`:''}${Math.abs(F.planInne)>0.004?` · ${finSign(F.planInne)} zaplanowane`:''}</p></div></div>`;
+  const F=finCalc(), T={prz:finTabPrz, his:finTabHis, sta:finTabSta, stl:finStaleHtml, ska:finSkHtml, wyj:finWyHtml, ust:finTabUst};
+  return `<div class="tr-top"><div><span class="label">Pieniądze</span><h2>Finanse</h2></div><button type="button" class="tr-x" data-finact="close" aria-label="Zamknij">✕</button></div>
+    <div class="fin-tabs"><div class="seg" role="tablist" aria-label="Działy finansów">${FIN_TABS.map(([k,n])=>`<button type="button" role="tab" data-fintab="${k}" aria-selected="${finTab===k}">${n}</button>`).join('')}</div></div>
+    <div class="fin-tresc" role="tabpanel">${T[finTab](F)}</div>`;
+}
 
-  /* średnie */
-  const avgCell=(lab,tot,cls)=>{ const v=finAvg(tot,F,finOkres), tip=Object.keys(FIN_OKRES).map(q=>`${FIN_OKRES[q][0]}: ${fmt(finAvg(tot,F,q),2)} zł`).join('\n');
-    return `<div class="cell" title="${esc(tip)}"><span class="label">${lab}</span><span class="big ${cls}">${fmt(Math.abs(v),2)}<small>zł / ${FIN_OKRES[finOkres][1]}</small></span><p>${Object.keys(FIN_OKRES).filter(q=>q!==finOkres).map(q=>`${fmt(finAvg(tot,F,q),2)} zł / ${FIN_OKRES[q][1]}`).join(' · ')}</p></div>`; };
-  const bil=F.wpl-F.wyd, bilAvg=finAvg(bil,F,finOkres);
-  const avg=`<div class="fin-avgbar"><div class="seg fin-seg" role="tablist">${Object.entries(FIN_OKRES).map(([q,w])=>`<button type="button" data-fino="${q}" aria-selected="${finOkres===q}">${w[0]}</button>`).join('')}</div><span class="fin-from" title="Suma wydatków / wpływów od ${dPL(F.od)} podzielona przez pełne miesiące (${F.dni} dni). Tydzień = 7 dni.">${finZakres(F)}</span></div>
-    <div class="grid g3 px-cells fin-avgcells">${avgCell('Średnie wydatki',F.wyd,'')}${avgCell('Średnie wpływy',F.wpl,'')}
-      <div class="cell"><span class="label">Średni bilans</span><span class="big ${finCls(bilAvg)}">${finSign(bilAvg)}<small>zł / ${FIN_OKRES[finOkres][1]}</small></span><p>${bilAvg>=0?'odkładasz':'wydajesz więcej, niż zarabiasz'}</p></div></div>
-    <div class="chart fin-chart">${finChart(F)}<div class="w-tip fin-tip" id="finTip" hidden></div></div>
-    <div class="fin-leg"><span class="w">wydatki</span><span class="p">wpływy</span><span class="a">średnia wydatków</span></div>`;
+/* ——— wiersz operacji (Przegląd i Historia) ——— */
+function finWiersz(o, F, zData){
+  const k=f=>esc('o|'+o.id+'|'+f), pre=o.d<FIN.cfg.od, fut=o.d>F.td, ruch=o.t==='prz'||o.t==='skb';
+  const s=o.t==='wpl'?1:o.t==='wyd'?-1:o.t==='wyr'?o.sk:ruch&&o.t==='prz'&&finTab==='his'&&finK!=='all'?(o.k===finK?-1:1):0;
+  const trasa=o.t==='skb'?(o.sk>0?'Oszczędnościowe → Skarbonka':'Skarbonka → Oszczędnościowe'):o.sk>0?'Główne → Skarbonka':o.sk<0?'Skarbonka → Główne':`${FIN_KR[o.k]} → ${FIN_KR[o.k==='glowne'?'oszcz':'glowne']}`;
+  const kat=ruch?(o.t==='skb'?'Skarbonka':'Przelew'):o.t==='wyr'?'Wyrównanie z bankiem':(o.kat||'Inne');
+  const tyt=o.t==='wyr'?kat:o.n||(ruch?trasa:kat);
+  const pod=[zData?(o.d===F.td?'dziś':finD(o.d).toLocaleDateString('pl-PL',{day:'numeric',month:'short'})):'', tyt===kat?'':kat, !ruch&&o.k==='oszcz'?FIN_KONTA.oszcz:'',
+    o.auto==='zak'?'z Zakładów':o.auto==='sub'?'z Subskrypcji':o.auto?'stała pozycja':'', fut?'zaplanowane':'', pre?'przed dniem „stan na”, nie liczy się':''].filter(Boolean).join(' · ');
+  const srodek=`<span class="fin-rn"><b>${esc(tyt)}</b>${pod?`<small>${esc(pod)}</small>`:''}</span><span class="fin-ra ${s>0?'bk-plus':''}">${s>0?'+':s<0?'−':''}${fmt(o.a,2)} zł</span>`;
+  const cls=`${fut||pre?' przyg':''}${s?'':' ruch'}`;
+  if(o.auto) return `<div class="fin-row stat${cls}">${srodek}</div>`;
+  const open=finEd==='o|'+o.id;
+  const pola=!open?'':`<div class="fin-edit">
+      ${ruch||o.t==='wyr'?'':finFl('Kategoria',`<select data-fn="${k('kat')}">${finKatOpts(o.t, o.kat||'Inne')}</select>`)}
+      ${o.t==='wyr'?'':finFl('Opis',`<input data-fn="${k('n')}" value="${esc(o.n)}" placeholder="bez opisu" maxlength="80">`)}
+      ${finFl('Kwota',`<input class="g-num" inputmode="decimal" data-fn="${k('a')}" value="${finPole(o.a)}">`)}
+      ${ruch||o.t==='wyr'?'':finFl('Konto',`<select data-fn="${k('k')}">${finKontoOpts(o.k)}</select>`)}
+      ${finFl('Data',`<input type="date" data-fn="${k('d')}" value="${esc(o.d)}">`)}
+      <button type="button" class="g-del fin-usun" data-findel="${esc(o.id)}" data-lab="Usuń">Usuń</button></div>`;
+  return `<button type="button" class="fin-row${cls}" data-fined="o|${esc(o.id)}" aria-expanded="${open}">${srodek}</button>${pola}`;
+}
+const finKatLista = (L, max) => { const KT={}; L.forEach(o=>{ const n=o.kat||'Bez kategorii'; KT[n]=(KT[n]||0)+o.a; });
+  const kt=Object.entries(KT).sort((a,b)=>b[1]-a[1]), sum=kt.reduce((s,x)=>s+x[1],0), mx=kt.length?kt[0][1]:1;
+  return kt.length?`<div class="fin-kat-l">${kt.slice(0,max||99).map(([n,v])=>`<div class="fin-kr"><span class="fin-kn">${esc(n)}</span><span class="fin-kv">${fmt(v,2)} zł <small>${Math.round(v/sum*100)}%</small></span><span class="bk-bar"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span></div>`).join('')}</div>`:'<p class="nt-none">Brak wydatków.</p>'; };
 
-  /* formularz */
+/* ——— Przegląd: ile zostaje, dodawanie, konta, ostatnie wpisy ——— */
+function finTabPrz(F){
+  const C=FIN.cfg, plan=[Math.abs(F.planStale)>0.004?`stałe ${finSign(F.planStale)} zł`:'', F.planSub?`subskrypcje −${fmt(F.planSub,2)} zł`:'', Math.abs(F.planInne)>0.004?`zaplanowane ${finSign(F.planInne)} zł`:''].filter(Boolean).join(' · ');
+  const hero=`<div class="fin-hero"><div class="${F.zostaje<-0.004?'over':''}"><span class="label">Zostaje do ${dPL(F.eom).slice(0,5)}</span><b class="fin-hk">${finKw(F.zostaje)} zł</b>
+      <p>${F.zostaje>0?`około ${fmt(F.zostaje/F.dniDoKonca,2)} zł na dzień (${F.dniDoKonca} ${F.dniDoKonca===1?'dzień':'dni'})`:'na koncie głównym zabraknie pieniędzy'}</p>${plan?`<p class="fin-hp">po odliczeniu: ${plan}</p>`:''}</div>
+    <div><span class="label">Razem</span><b class="fin-hk">${finKw(F.razem)} zł</b><p>${F.skarb>0.004?'oba konta, bez skarbonki':'oba konta'}</p>${C.u?'':'<p class="fin-hp">Ustaw salda początkowe w Ustawieniach.</p>'}</div></div>`;
   const add=`<form class="fin-add" data-t="${finTyp}">
     <div class="bk-typ fin-typ" role="radiogroup" aria-label="Rodzaj operacji">${['wyd','wpl'].map(v=>`<label class="t-${v}"><input type="radio" name="t" value="${v}"${finTyp===v?' checked':''}><span>${FIN_TYP[v]}</span></label>`).join('')}</div>
     <input name="a" placeholder="Kwota" inputmode="decimal" autocomplete="off" aria-label="Kwota" required>
     <select name="kat" class="fin-kat" aria-label="Kategoria">${finKatOpts(finTyp)}</select>
     <input name="n" placeholder="Opis (opcjonalnie)" autocomplete="off" aria-label="Opis" maxlength="80">
-    <select name="k" class="fin-konto" aria-label="Konto">${Object.entries(FIN_KONTA).map(([v,n])=>`<option value="${v}"${v===store.get('finKonto','glowne')?' selected':''}>${n}</option>`).join('')}</select>
+    <select name="k" class="fin-konto" aria-label="Konto">${finKontoOpts(store.get('finKonto','glowne'))}</select>
     <input name="d" type="date" value="${todayISO()}" aria-label="Data" required>
     <button type="submit">Dodaj</button><span class="tr-err" id="finErr"></span></form>`;
+  const btn=(id,n)=>`<button type="button" class="fin-pbtn${finPrz===id?' on':''}" data-finprz="${finPrz===id?'':id}" aria-expanded="${finPrz===id}">${n}</button>`;
+  const konto=kk=>{ const osz=kk==='oszcz', v=osz?F.wolne:F.saldo[kk];
+    return `<div class="fin-kto"><div class="fin-kg"><span class="fin-rn"><b>${FIN_KONTA[kk]}${osz&&F.skarb>0.004?` <span class="fin-razsk" title="Całe konto w banku: wolne + skarbonka">(${fmt(F.saldo.oszcz,2)} zł)</span>`:''}</b>
+        <small>${osz&&F.skarb>0.004?'wolne, bez skarbonki · ':''}${finSign(F.poMies[kk])} zł w tym miesiącu${Math.abs(F.przMies[kk])>0.004?` · przelewy własne ${finSign(F.przMies[kk])} zł`:''}</small></span>
+      <span class="fin-ks${v<-0.004?' bk-minus':''}">${finKw(v)} zł</span><span class="fin-kb">${btn(kk,'Przelej')}${btn('w:'+kk,'Wyrównaj')}</span></div>${finPrzHtml(kk,F)}${finWyrHtml(kk,F)}</div>`; };
+  const L=finSkCele(F.skarb), nr=L.findIndex(c=>c.brak>0.004), c=nr<0?L[L.length-1]:L[nr];   /* bieżący cel = pierwszy nieosiągnięty */
+  const skarb=`<div class="fin-kto"><div class="fin-kg"><span class="fin-rn"><b>Skarbonka</b><small>${c?(nr<0?(L.length>1?'wszystkie cele osiągnięte':'cel osiągnięty'):`${esc(c.n||'cel')}: ${fmt(c.pct,0)}% z ${fmt(c.k,0)} zł, brakuje ${fmt(c.brak,2)} zł`)+' · ':''}${finSign(F.skMies)} zł w tym miesiącu</small>
+        ${c?`<span class="fin-skbar"><i style="width:${c.pct.toFixed(1)}%"></i></span>`:''}</span>
+      <span class="fin-ks">${finKw(F.skarb)} zł</span><span class="fin-kb">${btn('sk','Odłóż / wyjmij')}${c&&c.l?finLinkBtn(c.l):''}</span></div>${finSkPanel(F)}</div>`;
+  const mies=F.td.slice(0,7), M=F.liczone.filter(o=>o.d.startsWith(mies)), w=M.filter(o=>o.t==='wyd'), sW=w.reduce((s,o)=>s+o.a,0), sP=M.filter(o=>o.t==='wpl').reduce((s,o)=>s+o.a,0);
+  const ost=F.liczone.slice().sort((a,b)=>b.d.localeCompare(a.d)||(b.c||0)-(a.c||0)).slice(0,6);
+  return `${hero}${add}${typeof finWyWidget==='function'?finWyWidget():''}
+    <div class="fin-karta">${konto('glowne')}${konto('oszcz')}${skarb}</div>
+    <div class="fin-cols"><section><div class="fin-sh"><h3>Ostatnie wpisy</h3><button type="button" class="fin-wiecej" data-fintab="his">Cała historia →</button></div>
+        ${ost.length?`<div class="fin-karta">${ost.map(o=>finWiersz(o,F,true)).join('')}</div>`:'<p class="nt-none">Jeszcze nic tu nie ma.</p>'}</section>
+      <section><div class="fin-sh"><h3>${esc(finMName(mies))}</h3><button type="button" class="fin-wiecej" data-fintab="sta">Statystyki →</button></div>
+        <p class="fin-msum">Wydatki <b>${fmt(sW,2)} zł</b> · wpływy <b class="bk-plus">${fmt(sP,2)} zł</b></p>${finKatLista(w,5)}</section></div>`;
+}
 
-  /* historia wybranego miesiąca, pogrupowana po dniach */
-  const H=F.all.filter(o=>o.d.startsWith(finMies) && (finK==='all' || o.k===finK || o.t==='prz')).sort((a,b)=>b.d.localeCompare(a.d)||b.c-a.c);
+/* ——— Historia wybranego miesiąca (po dniach) + kategorie ——— */
+function finTabHis(F){
+  const C=FIN.cfg, H=F.all.filter(o=>o.d.startsWith(finMies) && (finK==='all' || o.k===finK || o.t==='prz')).sort((a,b)=>b.d.localeCompare(a.d)||b.c-a.c);
   const dni={}; H.forEach(o=>(dni[o.d]=dni[o.d]||[]).push(o));
-  const znak=o=>o.t==='wpl'?1:o.t==='wyd'?-1:o.t==='wyr'?o.sk:o.t==='skb'?0:(finK==='all'?0:(o.k===finK?-1:1));
-  const wiersz=o=>{ const pre=o.d<C.od, fut=o.d>F.td, s=znak(o), cls=`fin-r-${o.t}${pre?' fin-pre':''}${fut?' fin-fut':''}${o.auto?' fin-auto':''}`;
-    const konto=o.t==='skb'?(o.sk>0?'Oszczędn. → Skarbonka':'Skarbonka → Oszczędn.'):o.t==='prz'?(o.sk>0?'Główne → Skarbonka':o.sk<0?'Skarbonka → Główne':`${FIN_KR[o.k]} → ${FIN_KR[o.k==='glowne'?'oszcz':'glowne']}`):FIN_KR[o.k];
-    const ruchW=o.t==='prz'||o.t==='skb', wyrW=o.t==='wyr';
-    const kw=`<span class="bk-amt"><em aria-hidden="true">${s>0?'+':s<0?'−':'⇄'}</em>`;
-    if(o.auto) return `<tr class="${cls}" title="${o.auto==='zak'?'Z okienka Zakłady — zmieniasz tam':o.auto==='sub'?'Z Subskrypcji — zmieniasz tam':'Stała pozycja — zmieniasz w „Stałe wpływy i opłaty”'}"><td><span class="fin-tag fin-tag-${o.auto}">${esc(o.kat)}</span></td><td class="fin-n">${esc(o.n)}${fut?' <small>zaplanowane</small>':''}</td><td class="fin-kc">${konto}</td><td class="n">${kw}<b>${fmt(o.a,2)}</b></span></td><td></td></tr>`;
-    return `<tr class="${cls}"${pre?' title="Przed dniem „stan na” — nie liczy się do salda"':''}>
-      <td>${wyrW?`<span class="fin-tag fin-tag-wyr" title="Ręczne wyrównanie do stanu w banku — nie liczy się do wydatków ani wpływów">Wyrównanie</span>`:ruchW?`<span class="fin-tag${o.sk?' fin-tag-sk':''}">${o.t==='skb'?'Skarbonka':'Przelew'}</span>`:`<select class="td-sel bk-sel fin-katsel" data-fn="${k('o',o.id,'kat')}" aria-label="Kategoria">${finKatOpts(o.t, o.kat||'Inne')}</select>`}</td>
-      <td class="fin-n"><input class="g-in g-txt" data-fn="${k('o',o.id,'n')}" value="${esc(o.n)}" placeholder="opis" aria-label="Opis" maxlength="80">${fut?'<small>zaplanowane</small>':''}</td>
-      <td class="fin-kc">${ruchW||wyrW?konto:`<select class="td-sel bk-sel" data-fn="${k('o',o.id,'k')}" aria-label="Konto">${Object.entries(FIN_KR).map(([v,n])=>`<option value="${v}"${v===o.k?' selected':''}>${n}</option>`).join('')}</select>`}</td>
-      <td class="n">${kw}<input class="g-in g-num bk-a" inputmode="decimal" data-fn="${k('o',o.id,'a')}" value="${fmt(o.a,2).replace(/ /g,'')}" aria-label="Kwota"></span></td>
-      <td class="n"><input type="date" class="fin-dt" data-fn="${k('o',o.id,'d')}" value="${esc(o.d)}" aria-label="Zmień datę" title="Zmień datę"><button type="button" class="g-del" data-findel="${esc(o.id)}" aria-label="Usuń operację">×</button></td></tr>`; };
-  const histBody=Object.keys(dni).map(d=>{ const L=dni[d], w=L.filter(o=>o.t==='wyd').reduce((s,o)=>s+o.a,0), p=L.filter(o=>o.t==='wpl').reduce((s,o)=>s+o.a,0);
-    const nazwa=finD(d).toLocaleDateString('pl-PL',{weekday:'long', day:'numeric', month:'long'});
-    return `<tr class="fin-day"><td colspan="5"><b>${d===F.td?'Dziś · ':''}${esc(nazwa)}</b><span>${w?`<i class="bk-minus">−${fmt(w,2)}</i>`:''}${p?`<i class="bk-plus">+${fmt(p,2)}</i>`:''}</span></td></tr>${L.map(wiersz).join('')}`; }).join('');
-  const mW=H.filter(o=>o.t==='wyd' && o.d<=F.td && o.d>=C.od && (finK==='all'||o.k===finK)).reduce((s,o)=>s+o.a,0), mP=H.filter(o=>o.t==='wpl' && o.d<=F.td && o.d>=C.od && (finK==='all'||o.k===finK)).reduce((s,o)=>s+o.a,0);
-  const hist=`<div class="fin-hbar"><div class="fin-mnav"><button type="button" data-finm="-1" aria-label="Poprzedni miesiąc">‹</button><b>${esc(finMName(finMies))}</b><button type="button" data-finm="1" aria-label="Następny miesiąc"${finMies>=F.td.slice(0,7)?' disabled':''}>›</button></div>
-      <div class="bk-chips">${[['all','Oba konta'],['glowne',FIN_KONTA.glowne],['oszcz',FIN_KONTA.oszcz]].map(([v,n])=>`<button type="button" class="bk-chip" data-fink="${v}" aria-selected="${finK===v}">${n}</button>`).join('')}</div></div>
-    <p class="fin-msum">Wydatki <b class="bk-minus">${fmt(mW,2)} zł</b> · wpływy <b class="bk-plus">${fmt(mP,2)} zł</b> · bilans <b class="${finCls(mP-mW)}">${finSign(mP-mW)} zł</b></p>
-    ${H.length?`<div class="tbl-wrap px-wrap"><table class="px-t bk-t fin-t"><thead><tr><th>Kategoria</th><th>Opis</th><th class="fin-kc">Konto</th><th class="n">Kwota</th><th></th></tr></thead><tbody>${histBody}</tbody></table></div>`:'<p class="nt-none">Brak operacji w tym miesiącu.</p>'}`;
+  const lista=Object.keys(dni).map(d=>{ const L=dni[d], w=L.filter(o=>o.t==='wyd').reduce((s,o)=>s+o.a,0), p=L.filter(o=>o.t==='wpl').reduce((s,o)=>s+o.a,0);
+    return `<div class="fin-dz"><b>${d===F.td?'Dziś, ':''}${esc(finD(d).toLocaleDateString('pl-PL',{weekday:'long', day:'numeric', month:'long'}))}</b><span>${L.length<2?'':w?`−${fmt(w,2)}`:''}${L.length>1&&p?` <i class="bk-plus">+${fmt(p,2)}</i>`:''}</span></div>${L.map(o=>finWiersz(o,F)).join('')}`; }).join('');
+  const licz=H.filter(o=>o.d<=F.td && o.d>=C.od && (finK==='all'||o.k===finK)), sum=t=>licz.filter(o=>o.t===t).reduce((s,o)=>s+o.a,0), mW=sum('wyd'), mP=sum('wpl');
+  const kat=H.filter(o=>o.t==='wyd' && o.d>=C.od && (finK==='all'||o.k===finK));
+  return `<div class="fin-hbar"><div class="fin-mnav"><button type="button" data-finm="-1" aria-label="Poprzedni miesiąc">‹</button><b>${esc(finMName(finMies))}</b><button type="button" data-finm="1" aria-label="Następny miesiąc"${finMies>=F.td.slice(0,7)?' disabled':''}>›</button></div>
+      <div class="bk-chips">${[['all','Oba konta'],['glowne','Główne'],['oszcz',FIN_KONTA.oszcz]].map(([v,n])=>`<button type="button" class="bk-chip" data-fink="${v}" aria-selected="${finK===v}">${n}</button>`).join('')}</div></div>
+    <p class="fin-msum">Wydatki <b>${fmt(mW,2)} zł</b> · wpływy <b class="bk-plus">${fmt(mP,2)} zł</b> · bilans <b class="${finCls(mP-mW)}">${finSign(mP-mW)} zł</b></p>
+    <div class="fin-cols his"><section>${H.length?`<p class="fin-pod">Kliknij wpis, żeby go zmienić albo usunąć.</p><div class="fin-karta">${lista}</div>`:'<p class="nt-none">Brak operacji w tym miesiącu.</p>'}</section>
+      <section>${finDet('hisKat','Kategorie',finKatLista(kat),matchMedia('(min-width:901px)').matches)}</section></div>`;
+}
 
-  /* kategorie wydatków w wybranym miesiącu */
-  const KT={}; H.filter(o=>o.t==='wyd' && o.d>=C.od && (finK==='all'||o.k===finK)).forEach(o=>{ const n=o.kat||'Bez kategorii'; KT[n]=(KT[n]||0)+o.a; });
-  const kt=Object.entries(KT).sort((a,b)=>b[1]-a[1]), ktMax=kt.length?kt[0][1]:1, ktSum=kt.reduce((s,x)=>s+x[1],0);
-  const kat=kt.length?`<div class="fin-kat-l">${kt.map(([n,v])=>`<div class="fin-kr"><span class="fin-kn">${esc(n)}</span><span class="fin-kv">${fmt(v,2)} zł <small>${Math.round(v/ktSum*100)}%</small></span><span class="bk-bar"><i style="width:${(v/ktMax*100).toFixed(1)}%"></i></span></div>`).join('')}</div>`:'<p class="nt-none">Brak wydatków.</p>';
+/* ——— Statystyki: średnie i wykres ——— */
+function finTabSta(F){
+  const jed=FIN_OKRES[finOkres][1], bilAvg=finAvg(F.wpl-F.wyd,F,finOkres);
+  const cell=(lab,v,cls,znak)=>`<div><span class="label">${lab}</span><b class="fin-hk ${cls}">${znak?finSign(v):fmt(Math.abs(v),2)} zł</b><p>na ${jed}</p></div>`;
+  return `<div class="fin-hbar"><div class="seg" role="tablist" aria-label="Okres">${Object.entries(FIN_OKRES).map(([q,w])=>`<button type="button" data-fino="${q}" aria-selected="${finOkres===q}">${w[0]}</button>`).join('')}</div><span class="fin-pod" title="Suma od ${dPL(F.od)} podzielona przez pełne miesiące (${F.dni} dni). Tydzień = 7 dni.">średnie z okresu: ${finZakres(F)}</span></div>
+    <div class="fin-hero tri">${cell('Średnie wydatki',finAvg(F.wyd,F,finOkres),'')}${cell('Średnie wpływy',finAvg(F.wpl,F,finOkres),'')}${cell('Średni bilans',bilAvg,finCls(bilAvg),true)}</div>
+    <div class="chart fin-chart">${finChart(F)}<div class="w-tip fin-tip" id="finTip" hidden></div></div>
+    <div class="fin-leg"><span class="w">wydatki</span><span class="p">wpływy</span><span class="a">średnia wydatków</span></div>`;
+}
 
-  /* konta i ustawienia */
-  const ust=`<div class="tbl-wrap px-wrap"><table class="px-t bk-t fin-ust"><thead><tr><th>Konto</th><th class="n">Saldo w dniu „stan na”</th><th class="n">Saldo dziś</th><th class="n">Po zaplanowanych</th></tr></thead><tbody>
-      ${Object.entries(FIN_KONTA).map(([v,n])=>`<tr><td class="px-prod"><b>${n}</b>${v==='oszcz'?'<small class="fin-sub">razem ze skarbonką</small>':''}</td><td class="n"><input class="g-in g-num bk-a" inputmode="decimal" data-fn="${k('c','x',v==='glowne'?'sg':'so')}" value="${fmt(v==='glowne'?C.sg:C.so,2).replace(/ /g,'')}" aria-label="Saldo początkowe: ${n}"></td><td class="n px-calc px-share">${fmt(F.saldo[v],2)}</td><td class="n px-calc">${fmt(F.po[v],2)}</td></tr>`).join('')}
-      <tr class="fin-skrow"><td class="px-prod"><b>↳ Skarbonka</b><small class="fin-sub">część oszczędnościowego</small></td><td class="n"><input class="g-in g-num bk-a" inputmode="decimal" data-fn="${k('c','x','ss')}" value="${fmt(C.ss,2).replace(/ /g,'')}" aria-label="Stan skarbonki w dniu „stan na”" title="Ile już było odłożone w skarbonce w dniu „stan na”"></td><td class="n px-calc px-share">${fmt(F.skarb,2)}</td><td class="n px-calc">${fmt(F.skarb,2)}</td></tr>
-    </tbody></table></div>
-    <div class="fin-opts"><label class="fin-od"><span class="label">Stan na dzień</span><input type="date" data-fn="${k('c','x','od')}" value="${esc(C.od)}" aria-label="Stan na dzień"></label>
-      <label class="fin-chk"><input type="checkbox" data-fn="${k('c','x','zak')}"${C.zak?' checked':''}><span>Wliczaj Zakłady — wpłaty u bukmachera jako wydatki, wypłaty jako wpływy na koncie głównym</span></label>
-      <label class="fin-chk"><input type="checkbox" data-fn="${k('c','x','sub')}"${C.sub?' checked':''}><span>Wliczaj Subskrypcje — każda płatność jako wydatek z konta głównego, także zaplanowane do końca miesiąca</span></label></div>`;
-
-  return `<div class="tr-top"><div><span class="label">Pieniądze</span><h2>Finanse</h2></div>${close}</div>
-    ${cells}
-    <section class="bk-sec">${add}</section>
-    ${typeof finWyHtml==='function'?`<section class="bk-sec fin-wy"><h3>Wyjazdy</h3>${finWyHtml(F)}</section>`:''}
-    <section class="bk-sec fin-skarb"><h3>Skarbonka</h3>${finSkHtml(F)}</section>
-    <section class="bk-sec"><h3>Stałe wpływy i opłaty</h3>${finStaleHtml(F)}</section>
-    <section class="bk-sec"><h3>Średnie</h3>${avg}</section>
-    <div class="bk-two">
-      <section class="bk-sec"><h3>Historia</h3>${hist}</section>
-      <section class="bk-sec"><h3>Kategorie</h3>${kat}</section>
-    </div>
-    <section class="bk-sec"><h3>Słowa → kategorie</h3>${finSlowaHtml()}</section>
-    <section class="bk-sec"><h3>Konta</h3>${ust}</section>`;
+/* ——— Ustawienia: salda początkowe, co wliczać, słowa → kategorie ——— */
+function finTabUst(F){
+  const C=FIN.cfg, k=f=>esc('c|x|'+f);
+  const poz=(f,n,v,dzis,po,opis='')=>`<div class="fin-kto fin-us"><span class="fin-rn"><b>${n}</b><small>${opis?opis+' · ':''}dziś ${fmt(dzis,2)} zł${po!==null?` · po zaplanowanych ${fmt(po,2)} zł`:''}</small></span><span class="fin-kwp"><input class="g-num" inputmode="decimal" data-fn="${k(f)}" value="${finPole(v)}" aria-label="Saldo początkowe: ${n}"> zł</span></div>`;
+  return `<section><h3>Salda początkowe</h3><p class="fin-pod">Ile było na kontach w wybranym dniu. Od tej daty strona liczy wszystkie wpisy.</p>
+      <div class="fin-karta"><div class="fin-kto fin-us"><span class="fin-rn"><b>Stan na dzień</b></span><input type="date" data-fn="${k('od')}" value="${esc(C.od)}" aria-label="Stan na dzień"></div>
+        ${poz('sg',FIN_KONTA.glowne,C.sg,F.saldo.glowne,F.po.glowne)}${poz('so',FIN_KONTA.oszcz,C.so,F.saldo.oszcz,F.po.oszcz,'razem ze skarbonką')}${poz('ss','Skarbonka',C.ss,F.skarb,null,'część oszczędnościowego')}</div></section>
+    <section><h3>Wliczaj automatycznie</h3><div class="fin-opts">
+      <label class="fin-chk"><input type="checkbox" data-fn="${k('zak')}"${C.zak?' checked':''}><span><b>Zakłady</b> wpłaty u bukmachera jako wydatki, wypłaty jako wpływy na koncie głównym</span></label>
+      <label class="fin-chk"><input type="checkbox" data-fn="${k('sub')}"${C.sub?' checked':''}><span><b>Subskrypcje</b> każda płatność jako wydatek z konta głównego, także zaplanowane do końca miesiąca</span></label></div></section>
+    <section><h3>Słowa i kategorie</h3>${finSlowaHtml()}</section>`;
 }
 /* ——— słowa przypisane do kategorii (szybkie dodawanie w wyszukiwarce) ——— */
 function finSlowaHtml(){
@@ -287,9 +317,9 @@ const FIN_SZYBKIE = [50, 100, 200, 500];   /* kwoty na jedno kliknięcie */
 const finPrzSk = kk => kk==='glowne' ? (store.get('finPrzSk','0')==='1'?1:0) : kk==='oszcz' ? (store.get('finPrzSkO','0')==='1'?-1:0) : (store.get('finSkKier','in')==='out'?-1:1);
 const finPrzMax = (kk,F) => { const sk=finPrzSk(kk); return Math.max(0, kk==='glowne'?F.saldo.glowne : kk==='oszcz'?(sk?F.skarb:F.wolne) : (sk>0?F.wolne:F.skarb)); };
 function finPrzHtml(kk, F){
-  const na=kk==='glowne'?'oszcz':'glowne', dokad=kk==='glowne'?'na oszczędnościowe':'na główne', sk=finPrzSk(kk);
+  const na=kk==='glowne'?'oszcz':'glowne', sk=finPrzSk(kk);
   const msg=finPrzMsg&&finPrzMsg.k===kk?`<div class="fin-pmsg">${esc(finPrzMsg.txt)}${finPrzMsg.id?`<button type="button" data-finundo="${esc(finPrzMsg.id)}">Cofnij</button>`:''}</div>`:'';
-  if(finPrz!==kk) return `${msg}<button type="button" class="fin-pbtn" data-finprz="${kk}">${kk==='glowne'?'Przelej '+dokad+' →':'← Przelej '+dokad}</button>`;
+  if(finPrz!==kk) return msg;
   const mx=finPrzMax(kk,F);
   const chk=kk==='glowne'?`<label class="fin-skchk"><input type="checkbox" data-finsk="finPrzSk"${sk?' checked':''}><span>do skarbonki</span></label>`
     : (F.skarb>0.004||sk)?`<label class="fin-skchk"><input type="checkbox" data-finsk="finPrzSkO"${sk?' checked':''}><span>ze skarbonki (${fmt(F.skarb,2)} zł)</span></label>`:'';
@@ -302,7 +332,7 @@ function finPrzHtml(kk, F){
    nie jest wydatkiem ani wpływem: nie zmienia średnich, wykresu, kategorii ani skarbonki — tylko saldo konta */
 const finWyrSaldo = (kk,F) => finR(F.saldo[kk]);   /* oszczędnościowe — całe konto, razem ze skarbonką (tak jak w banku) */
 function finWyrHtml(kk, F){
-  if(finPrz!=='w:'+kk) return `<button type="button" class="fin-pbtn fin-wbtn" data-finprz="w:${kk}" title="Kwota na stronie nie zgadza się z bankiem? Wpisz stan z banku">⚖ Wyrównaj z bankiem</button>`;
+  if(finPrz!=='w:'+kk) return '';
   const cur=finWyrSaldo(kk,F);
   return `<div class="fin-pbox fin-wbox"><span class="fin-ph">Wyrównanie · ${FIN_KR[kk]}</span>
     <p class="fin-wcur">Na stronie: <b>${fmt(cur,2)} zł</b>${kk==='oszcz'&&F.skarb>0.004?' (razem ze skarbonką)':''}</p>
@@ -339,43 +369,36 @@ function finPrzelej(from, a){
 
 /* ——— stałe wpływy i opłaty ——— */
 function finStaleHtml(F){
-  const k=(id,f)=>esc('s|'+id+'|'+f), td=F.td;
-  const nast=s=>{ const L=finStaleDaty(s, td, finISO(new Date(finD(td).getFullYear()+1, finD(td).getMonth(), finD(td).getDate()))); return L[0]||''; };
-  const L=[...FIN.stale].sort((a,b)=>(a.t===b.t?0:a.t==='wpl'?-1:1)||a.dz-b.dz||a.o-b.o);
-  const akt=s=>!s.do||s.do>=td;
-  const rows=L.map(s=>{ const nx=nast(s), on=akt(s);
-    return `<tr class="fin-r-${s.t}${on?'':' fin-off'}">
-      <td class="px-prod"><input class="g-in g-txt fin-sn" data-fn="${k(s.id,'n')}" value="${esc(s.n)}" aria-label="Nazwa" maxlength="50"></td>
-      <td><select class="td-sel bk-sel bk-t t-${s.t==='wpl'?'wy':'wp'}" data-fn="${k(s.id,'t')}" aria-label="Rodzaj"><option value="wpl"${s.t==='wpl'?' selected':''}>Wpływ</option><option value="wyd"${s.t==='wyd'?' selected':''}>Opłata</option></select></td>
-      <td class="n"><span class="bk-amt"><em aria-hidden="true">${s.t==='wpl'?'+':'−'}</em><input class="g-in g-num bk-a" inputmode="decimal" data-fn="${k(s.id,'a')}" value="${fmt(s.a,2).replace(/\u00a0/g,'')}" aria-label="Kwota"></span></td>
-      <td class="fin-dz"><input class="g-in g-num g-q" inputmode="numeric" data-fn="${k(s.id,'dz')}" value="${s.dz}" aria-label="Dzień miesiąca">. dnia</td>
-      <td><select class="td-sel bk-sel" data-fn="${k(s.id,'k')}" aria-label="Konto">${Object.entries(FIN_KR).map(([v,n])=>`<option value="${v}"${v===s.k?' selected':''}>${n}</option>`).join('')}</select></td>
-      <td><select class="td-sel bk-sel fin-katsel" data-fn="${k(s.id,'kat')}" aria-label="Kategoria">${finKatOpts(s.t, s.kat||(s.t==='wpl'?'Stypendium':'Mieszkanie'))}</select></td>
-      <td><input type="date" class="g-in g-date" data-fn="${k(s.id,'od')}" value="${esc(s.od)}" aria-label="Od"></td>
-      <td><input type="date" class="g-in g-date" data-fn="${k(s.id,'do')}" value="${esc(s.do)}" aria-label="Do (puste = bez końca)" title="Puste = bez końca"></td>
-      <td class="sub-term">${nx?`<b>${dPL(nx)}</b><small>${finDni(td,nx)===0?'dziś':finDni(td,nx)===1?'jutro':`za ${finDni(td,nx)} dni`}</small>`:'<small>zakończona</small>'}</td>
-      <td class="n"><button type="button" class="g-del" data-findels="${esc(s.id)}" aria-label="Usuń pozycję">×</button></td></tr>`; }).join('');
+  const td=F.td, rok=finISO(new Date(finD(td).getFullYear()+1, finD(td).getMonth(), finD(td).getDate()));
+  const akt=s=>!s.do||s.do>=td, L=[...FIN.stale].sort((a,b)=>(akt(b)-akt(a))||(a.t===b.t?0:a.t==='wpl'?-1:1)||a.dz-b.dz||a.o-b.o);
+  const rows=L.map(s=>{ const nx=finStaleDaty(s,td,rok)[0]||'', id='s|'+s.id, open=finEd===id, k=f=>esc(id+'|'+f), n=nx?finDni(td,nx):0;
+    const pod=[`${s.dz}. dnia miesiąca`, s.kat||(s.t==='wpl'?'Stypendium':'Mieszkanie'), s.k==='oszcz'?FIN_KONTA.oszcz:'', nx?(n===0?'dziś':n===1?'jutro':`za ${n} dni`):'zakończona'].filter(Boolean).join(' · ');
+    return `<button type="button" class="fin-row${akt(s)?'':' przyg'}" data-fined="${esc(id)}" aria-expanded="${open}"><span class="fin-rn"><b>${esc(s.n)}</b><small>${esc(pod)}</small></span><span class="fin-ra ${s.t==='wpl'?'bk-plus':''}">${s.t==='wpl'?'+':'−'}${fmt(s.a,2)} zł</span></button>${!open?'':`<div class="fin-edit">
+      ${finFl('Nazwa',`<input data-fn="${k('n')}" value="${esc(s.n)}" maxlength="50">`)}
+      ${finFl('Rodzaj',`<select data-fn="${k('t')}"><option value="wpl"${s.t==='wpl'?' selected':''}>Wpływ</option><option value="wyd"${s.t==='wyd'?' selected':''}>Opłata</option></select>`)}
+      ${finFl('Kwota',`<input class="g-num" inputmode="decimal" data-fn="${k('a')}" value="${finPole(s.a)}">`)}
+      ${finFl('Dzień miesiąca',`<input inputmode="numeric" data-fn="${k('dz')}" value="${s.dz}">`)}
+      ${finFl('Konto',`<select data-fn="${k('k')}">${finKontoOpts(s.k)}</select>`)}
+      ${finFl('Kategoria',`<select data-fn="${k('kat')}">${finKatOpts(s.t, s.kat||(s.t==='wpl'?'Stypendium':'Mieszkanie'))}</select>`)}
+      ${finFl('Od',`<input type="date" data-fn="${k('od')}" value="${esc(s.od)}">`)}
+      ${finFl('Do (puste = bez końca)',`<input type="date" data-fn="${k('do')}" value="${esc(s.do)}">`)}
+      <button type="button" class="g-del fin-usun" data-findels="${esc(s.id)}" data-lab="Usuń">Usuń</button></div>`}`; }).join('');
   const sumT=t=>L.filter(s=>s.t===t&&akt(s)).reduce((a,s)=>a+s.a,0), wp=sumT('wpl'), wy=sumT('wyd');
-  const add=`<tr class="px-add"><td colspan="10"><form class="fin-adds">
-      <input name="n" placeholder="+ np. Stypendium, Akademik" aria-label="Nazwa" autocomplete="off" maxlength="50" required>
+  const add=`<form class="fin-adds">
+      <input name="n" placeholder="np. Stypendium, Akademik" aria-label="Nazwa" autocomplete="off" maxlength="50" required>
       <select name="t" aria-label="Rodzaj"><option value="wyd">Opłata</option><option value="wpl">Wpływ</option></select>
       <input name="a" placeholder="Kwota" inputmode="decimal" autocomplete="off" aria-label="Kwota" required>
       <label class="fin-dzl">dnia <input name="dz" inputmode="numeric" value="${finD(td).getDate()}" aria-label="Dzień miesiąca" autocomplete="off"></label>
-      <select name="k" aria-label="Konto">${Object.entries(FIN_KONTA).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>
-      <button type="submit">Dodaj</button><span class="tr-err" id="finErrS"></span></form></td></tr>`;
-  return `<div class="tbl-wrap px-wrap"><table class="px-t bk-t fin-st"><thead><tr><th>Nazwa</th><th>Rodzaj</th><th class="n">Kwota</th><th>Kiedy</th><th>Konto</th><th>Kategoria</th><th>Od</th><th>Do</th><th>Następna</th><th></th></tr></thead>
-    <tbody>${rows}${add}</tbody>
-    ${L.length?`<tfoot><tr class="px-sum"><td colspan="10">Co miesiąc: wpływy <b class="bk-plus">+${fmt(wp,2)}</b> · opłaty <b class="bk-minus">−${fmt(wy,2)}</b> · zostaje <b class="${finCls(wp-wy)}">${finSign(wp-wy)} zł</b></td></tr></tfoot>`:''}</table></div>`;
+      <select name="k" aria-label="Konto">${finKontoOpts('')}</select>
+      <button type="submit">Dodaj</button><span class="tr-err" id="finErrS"></span></form>`;
+  return `${L.length?`<p class="fin-msum">Co miesiąc: wpływy <b class="bk-plus">+${fmt(wp,2)} zł</b> · opłaty <b>−${fmt(wy,2)} zł</b> · zostaje <b class="${finCls(wp-wy)}">${finSign(wp-wy)} zł</b></p><div class="fin-karta">${rows}</div>`:'<p class="fin-pod">Wpisz to, co powtarza się co miesiąc: stypendium, akademik, telefon. Strona doliczy to sama.</p>'}
+    ${finDet('staleAdd','+ Dodaj stałą pozycję',add,!L.length,'dod')}`;
 }
 /* ——— skarbonka ——— */
 const finIleL = (n,a,b,c) => n===1?a:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?b:c;
-function finSkCell(F){ const L=finSkCele(F.skarb), nr=L.findIndex(c=>c.brak>0.004), c=nr<0?L[L.length-1]:L[nr];   /* bieżący = pierwszy nieosiągnięty */
-  return `<div class="cell fin-acc fin-skc${finPrz==='sk'?' open':''}"><span class="label">Skarbonka${c&&c.n?' · '+esc(c.n):''}</span><span class="big">${fmt(F.skarb,2)}<small>zł</small></span>
-    ${c?`<div class="fin-skbar" title="${fmt(c.pct,0)} % celu"><i style="width:${c.pct.toFixed(1)}%"></i></div><p>${nr<0?`<span class="ic-ok">${icn('cel')} ${L.length>1?'wszystkie cele osiągnięte':'cel osiągnięty'}</span>`:`${L.length>1?`cel ${nr+1} z ${L.length} · `:''}${fmt(c.pct,0)} % z ${fmt(c.k,0)} zł · brakuje ${fmt(c.brak,2)} zł`}</p>`:''}
-    <p>${finSign(F.skMies)} zł w tym miesiącu</p>${finSkPanel(F)}${c&&c.l?finLinkBtn(c.l,'fin-link-tile'):''}</div>`; }
 function finSkPanel(F){
   const msg=finPrzMsg&&finPrzMsg.k==='sk'?`<div class="fin-pmsg">${esc(finPrzMsg.txt)}<button type="button" data-finundo="${esc(finPrzMsg.id)}">Cofnij</button></div>`:'';
-  if(finPrz!=='sk') return `${msg}<button type="button" class="fin-pbtn" data-finprz="sk">Odłóż / wyjmij</button>`;
+  if(finPrz!=='sk') return msg;
   const sk=finPrzSk('sk'), mx=finPrzMax('sk',F);
   return `${msg}<div class="fin-pbox"><div class="seg fin-skseg" role="tablist"><button type="button" data-finskk="in" aria-selected="${sk>0}">Odłóż</button><button type="button" data-finskk="out" aria-selected="${sk<0}">Wyjmij</button></div>
     <span class="fin-ph">${sk>0?`z wolnych oszczędności (${fmt(F.wolne,2)} zł) → skarbonka`:`skarbonka → wolne oszczędności`}</span>
@@ -391,25 +414,24 @@ function finSkHtml(F){
   let narast=0; const kiedy=c=>{ narast+=c.brak; if(c.brak<=0.004||tempo<=0.004) return ''; const t=Math.ceil(narast/tempo), d=finD(F.td); d.setDate(d.getDate()+t*7);
     return `za ok. ${t} ${finIleL(t,'tydzień','tygodnie','tygodni')} (${d.toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'})})`; };
   const opis=o=>o.t==='skb'?(o.sk>0?'Odłożone z wolnych oszczędności':'Wyjęte do wolnych oszczędności'):(o.sk>0?'Przelew z konta głównego':'Przelew na konto główne');
-  return `<p class="fin-skinfo">Wydzielona część konta oszczędnościowego — nie wlicza się do „Razem” ani do wolnych oszczędności. Wpłacasz przelewem z głównego z zaznaczonym <b>„do skarbonki”</b> albo przyciskiem <b>Odłóż</b> na kafelku Skarbonki (z pieniędzy, które już są na oszczędnościowym).</p>
-    <div class="grid g4 px-cells fin-skstat">
-      <div class="cell"><span class="label">Odłożone</span><span class="big">${fmt(F.skarb,2)}<small>zł</small></span><p>${wplaty.length} ${finIleL(wplaty.length,'wpłata','wpłaty','wpłat')} · razem ${fmt(suma,2)} zł</p></div>
-      <div class="cell"><span class="label">W tym miesiącu</span><span class="big ${finCls(F.skMies)}">${finSign(F.skMies)}<small>zł</small></span><p>${esc(finMName(F.td.slice(0,7)))}</p></div>
-      <div class="cell"><span class="label">Średnio</span><span class="big">${fmt(Math.max(0,tempo),2)}<small>zł / tydz.</small></span><p>${pierwsza?`od ${dPL(pierwsza)} · ≈ ${fmt(Math.max(0,tempo)*52/12,0)} zł / mies.`:'policzę po pierwszej wpłacie'}</p></div>
-      <div class="cell"><span class="label">Cele</span><span class="big">${osiag}<small>/ ${Cele.length}</small></span><p>${Cele.length?(celBrak>0.004?`do wszystkich brakuje ${fmt(celBrak,2)} zł z ${fmt(celSuma,0)} zł`:`<span class="ic-ok">${icn('cel')} wszystko uzbierane</span>`):'dodaj cel poniżej'}</p></div></div>
-    <div class="fin-cele"><h4>Cele skarbonki</h4>
-      ${Cele.length?`<ul class="fin-cl">${Cele.map((c,i)=>{ const kt=kiedy(c); return `<li class="fin-ci${c.brak<=0.004?' ok':''}"><span class="fin-cnr">${i+1}</span>
-        <div class="fin-cm"><div class="fin-cr"><input class="g-in g-txt fin-cn" data-skcel="${esc(c.id)}|n" value="${esc(c.n)}" placeholder="na co? np. wakacje" maxlength="40" aria-label="Nazwa celu ${i+1}">
-            <span class="fin-ck"><input class="g-in g-num" inputmode="decimal" data-skcel="${esc(c.id)}|k" value="${fmt(c.k,2).replace(/[\s\u00a0]/g,'').replace(/,00$/,'')}" aria-label="Kwota celu ${i+1}"><span>zł</span></span></div>
-          <div class="fin-cl-row"><input class="g-in g-txt fin-cln" data-skcel="${esc(c.id)}|l" value="${esc(c.l)}" placeholder="wklej link, np. do sklepu (opcjonalnie)" inputmode="url" autocomplete="off" aria-label="Link celu ${i+1}">${finLinkBtn(c.l)}</div>
-          <div class="fin-skbar"><i style="width:${c.pct.toFixed(1)}%"></i></div>
-          <p>${c.brak<=0.004?`<span class="ic-ok">${icn('cel')} osiągnięty</span>`:`${fmt(c.ma,2)} z ${fmt(c.k,2)} zł (${fmt(c.pct,0)} %) · brakuje ${fmt(c.brak,2)} zł${kt?' · w tym tempie '+kt:''}`}</p></div>
-        <div class="fin-cb"><button type="button" class="uk-ik" data-skcelact="up|${esc(c.id)}" aria-label="Cel ${i+1} wyżej" title="Wyżej (ważniejszy)"${i?'':' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-          <button type="button" class="uk-ik" data-skcelact="down|${esc(c.id)}" aria-label="Cel ${i+1} niżej" title="Niżej"${i<Cele.length-1?'':' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
-          <button type="button" class="del" data-skcelact="del|${esc(c.id)}" aria-label="Usuń cel ${esc(c.n||i+1)}">×</button></div></li>`; }).join('')}</ul>`:'<p class="nt-none">Brak celów — dodaj pierwszy, a na kafelku Skarbonki pojawi się pasek postępu.</p>'}
-      ${Cele.length<12?`<form class="fin-cadd" data-nodraft><input name="n" class="g-in g-txt" placeholder="Nowy cel, np. laptop" maxlength="40" aria-label="Nazwa nowego celu" autocomplete="off"><input name="k" class="g-in g-num" inputmode="decimal" placeholder="kwota zł" aria-label="Kwota nowego celu" autocomplete="off"><button type="submit" class="wz-add">Dodaj cel</button></form>`:''}
-      ${Cele.length>1?'<p class="fin-chint">Skarbonka zapełnia cele po kolei — najpierw pierwszy, nadwyżka idzie na następny. Strzałkami ustawiasz, który jest ważniejszy.</p>':''}</div>
-    ${L.length?`<ul class="fin-skl">${L.slice(0,8).map(o=>`<li><span class="fin-skd">${esc(dPL(o.d).slice(0,5))}</span><span class="fin-skn">${opis(o)}</span><b class="${o.sk>0?'bk-plus':'bk-minus'}">${o.sk>0?'+':'−'}${fmt(o.a,2)} zł</b></li>`).join('')}${L.length>8?`<li class="fin-skmore">+ ${L.length-8} starszych — w Historii (oznaczone „Skarbonka”)</li>`:''}</ul>`:'<p class="nt-none">Jeszcze nic nie odłożono.</p>'}`;
+  const strz=(a,c,i,d,off)=>`<button type="button" class="uk-ik" data-skcelact="${a}|${esc(c.id)}" aria-label="Cel ${i+1} ${a==='up'?'wyżej':'niżej'}"${off?' disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
+  const cel=(c,i)=>{ const kt=kiedy(c), id='g|'+c.id, open=finEd===id, ok=c.brak<=0.004;
+    return `<div class="fin-kto fin-ci${ok?' ok':''}"><div class="fin-kg"><span class="fin-rn"><b>${i+1}. ${esc(c.n||'Cel bez nazwy')}</b><small>${ok?'uzbierane':`brakuje ${fmt(c.brak,2)} zł${kt?', '+kt:''}`}</small><span class="fin-skbar"><i style="width:${c.pct.toFixed(1)}%"></i></span></span>
+        <span class="fin-ks sm">${fmt(c.ma,0)} zł <small>z ${fmt(c.k,0)} zł</small></span>
+        <span class="fin-kb">${finLinkBtn(c.l)}${Cele.length>1?strz('up',c,i,'M12 19V5M6 11l6-6 6 6',!i)+strz('down',c,i,'M12 5v14M6 13l6 6 6-6',i===Cele.length-1):''}<button type="button" class="fin-pbtn${open?' on':''}" data-fined="${esc(id)}" aria-expanded="${open}">Edytuj</button></span></div>
+      ${!open?'':`<div class="fin-edit">${finFl('Na co',`<input data-skcel="${esc(c.id)}|n" value="${esc(c.n)}" placeholder="np. wakacje" maxlength="40">`)}
+        ${finFl('Kwota',`<input class="g-num" inputmode="decimal" data-skcel="${esc(c.id)}|k" value="${finPole(c.k).replace(/,00$/,'')}">`)}
+        ${finFl('Link do sklepu',`<input data-skcel="${esc(c.id)}|l" value="${esc(c.l)}" placeholder="opcjonalnie" inputmode="url" autocomplete="off">`)}
+        <button type="button" class="g-del fin-usun" data-skcelact="del|${esc(c.id)}">Usuń</button></div>`}</div>`; };
+  const dodaj=`<form class="fin-cadd" data-nodraft><input name="n" placeholder="Na co, np. laptop" maxlength="40" aria-label="Nazwa nowego celu" autocomplete="off"><input name="k" inputmode="decimal" placeholder="Kwota zł" aria-label="Kwota nowego celu" autocomplete="off"><button type="submit">Dodaj</button></form>`;
+  return `<div class="fin-hero tri"><div><span class="label">Odłożone</span><b class="fin-hk">${fmt(F.skarb,2)} zł</b><p>${wplaty.length} ${finIleL(wplaty.length,'wpłata','wpłaty','wpłat')}, razem ${fmt(suma,2)} zł</p></div>
+      <div><span class="label">W tym miesiącu</span><b class="fin-hk ${finCls(F.skMies)}">${finSign(F.skMies)} zł</b><p>średnio ${fmt(Math.max(0,tempo),2)} zł na tydzień</p></div>
+      <div><span class="label">Cele</span><b class="fin-hk">${osiag} z ${Cele.length}</b><p>${Cele.length?(celBrak>0.004?`brakuje ${fmt(celBrak,2)} zł z ${fmt(celSuma,0)} zł`:'wszystko uzbierane'):'dodaj pierwszy cel'}</p></div></div>
+    <div class="fin-sh"><h3>Cele</h3><button type="button" class="fin-pbtn${finPrz==='sk'?' on':''}" data-finprz="${finPrz==='sk'?'':'sk'}">Odłóż / wyjmij</button></div>${finSkPanel(F)}
+    ${Cele.length?`<div class="fin-karta">${Cele.map(cel).join('')}</div>`:''}
+    ${Cele.length<12?finDet('celAdd','+ Dodaj cel',dodaj,!Cele.length,'dod'):''}
+    ${finDet('skHist',`Wpłaty i wypłaty (${L.length})`, L.length?`<div class="fin-karta">${L.slice(0,30).map(o=>`<div class="fin-row stat"><span class="fin-rn"><b>${opis(o)}</b><small>${esc(dPL(o.d))}</small></span><span class="fin-ra ${o.sk>0?'bk-plus':''}">${o.sk>0?'+':'−'}${fmt(o.a,2)} zł</span></div>`).join('')}</div>`:'<p class="nt-none">Jeszcze nic nie odłożono.</p>')}
+    ${finDet('skInfo','Jak działa skarbonka','<p class="fin-pod">To wydzielona część konta oszczędnościowego. Nie wlicza się do „Razem” ani do wolnych oszczędności. Wpłacasz przelewem z głównego z zaznaczonym „do skarbonki” albo przyciskiem „Odłóż / wyjmij”. Pieniądze zapełniają cele po kolei, a kolejność zmieniasz strzałkami.</p>')}`;
 }
 
 function finRender(){
@@ -421,6 +443,8 @@ function finRender(){
   if(fresh){ sc=document.createElement('div'); sc.id='finScrim'; sc.className='tr-scrim'; document.body.appendChild(sc);
     md=document.createElement('div'); md.id='finModal'; md.className='tr-modal'; md.setAttribute('role','dialog'); md.setAttribute('aria-modal','true'); md.setAttribute('aria-label','Finanse'); document.body.appendChild(md); }
   document.body.classList.add('tr-lock'); md.innerHTML=`<div class="tr-panel bk-panel fin-panel">${finModalHtml()}</div>`; md.scrollTop=fresh?0:y;
+  const tb=md.querySelector('.fin-tabs .seg'), ta=tb&&tb.querySelector('[aria-selected="true"]'); if(ta) tb.scrollLeft=ta.offsetLeft-tb.offsetLeft-(tb.clientWidth-ta.offsetWidth)/2;
+  const ch=md.querySelector('.fin-chart'); if(ch) ch.scrollLeft=ch.scrollWidth;   /* na telefonie od razu najnowsze dni */
   const nf=$('form.fin-add'); if(nf && !fresh) Object.entries(keep).forEach(([n,v])=>{ if(nf[n]&&v!=null) nf[n].value=v; });
   if(key){ const el=md.querySelector(`[data-fn="${CSS.escape(key)}"]`); if(el && el.type!=='checkbox') el.focus(); }
   else if(inAdd){ const el=md.querySelector(`form.${fcls} [name="${fname}"]`); el&&el.focus(); }
@@ -507,7 +531,9 @@ document.addEventListener('change', e=>{
 document.addEventListener('click', e=>{
   if(e.target.id==='finScrim' || e.target.id==='finModal'){ finM=false; return finRender(); }
   const hit=e.target.closest&&e.target.closest('rect.fin-hit'); if(hit) return finTipShow(hit);
-  const act=e.target.closest('[data-finact]'); if(act){ finM=act.dataset.finact==='open'; finPrz=null; finPrzMsg=null; if(finM) finMies=todayISO().slice(0,7); return finRender(); }
+  const act=e.target.closest('[data-finact]'); if(act){ finM=act.dataset.finact==='open'; finPrz=null; finPrzMsg=null; finEd=''; if(finM){ finMies=todayISO().slice(0,7); finTab='prz'; } return finRender(); }
+  const tz=e.target.closest('[data-fintab]'); if(tz){ finTab=tz.dataset.fintab; finEd=''; finPrz=null; finRender(); const md=$('#finModal'); if(md) md.scrollTop=0; return; }
+  const ew=e.target.closest('[data-fined]'); if(ew){ finEd=finEd===ew.dataset.fined?'':ew.dataset.fined; return finRender(); }
   const pb=e.target.closest('[data-finprz]'); if(pb){ finPrz=pb.dataset.finprz||null; finRender(); if(finPrz) setTimeout(()=>{ const i=$('form.fin-pform [name="a"]'); i&&matchMedia('(pointer:fine)').matches&&i.focus(); },0); return; }
   const sb=e.target.closest('[data-finskk]'); if(sb){ store.set('finSkKier', sb.dataset.finskk); return finRender(); }
   const qb=e.target.closest('[data-finq]'); if(qb){ const from=qb.dataset.from; return finPrzelej(from, qb.dataset.finq==='all'?finR(finPrzMax(from,finCalc())):+qb.dataset.finq); }
@@ -517,11 +543,11 @@ document.addEventListener('click', e=>{
   const mb=e.target.closest('[data-finm]'); if(mb){ const [y,m]=finMies.split('-').map(Number), x=new Date(y, m-1+(+mb.dataset.finm), 1); finMies=finISO(x).slice(0,7); return finRender(); }
   const bs=e.target.closest('[data-findels]');
   if(bs){ if(!bs.dataset.finarm){ bs.dataset.finarm='1'; bs.textContent='Usuń?'; bs.classList.add('armed'); bs.title='Usunie też tę pozycję z minionych miesięcy — żeby zakończyć, ustaw datę „Do”';
-      setTimeout(()=>{ if(bs.isConnected){ delete bs.dataset.finarm; bs.textContent='×'; bs.classList.remove('armed'); } },3000); return; }
+      setTimeout(()=>{ if(bs.isConnected){ delete bs.dataset.finarm; bs.textContent=bs.dataset.lab||'×'; bs.classList.remove('armed'); } },3000); return; }
     const id=bs.dataset.findels; FIN.stale=FIN.stale.filter(x=>x.id!==id); saveFin(); finRefresh(); cloud(db=>db.collection('finStale').doc(id).delete()); return; }
   const b=e.target.closest('[data-findel]'); if(!b) return;
   if(!b.dataset.finarm){ b.dataset.finarm='1'; b.textContent='Usuń?'; b.classList.add('armed');
-    setTimeout(()=>{ if(b.isConnected){ delete b.dataset.finarm; b.textContent='×'; b.classList.remove('armed'); } },3000); return; }
+    setTimeout(()=>{ if(b.isConnected){ delete b.dataset.finarm; b.textContent=b.dataset.lab||'×'; b.classList.remove('armed'); } },3000); return; }
   const id=b.dataset.findel; FIN.ops=FIN.ops.filter(o=>o.id!==id); saveFin(); finRefresh(); cloud(db=>db.collection('finOps').doc(id).delete());
 });
 document.addEventListener('keydown', e=>{
@@ -546,6 +572,6 @@ document.addEventListener('submit', e=>{ const f=e.target; if(!f.matches||!f.mat
   const k=bkNum(f.elements.k.value); if(isNaN(k)||k<=0){ f.elements.k.focus(); return; }
   const n=f.elements.n.value.trim(); finUpdCfg(c=>{ c.skCele=[...c.skCele, {id:uid('c'), n, k}]; }); const q=$('.fin-cadd [name=n]'); q&&q.focus({preventScroll:true}); });
 document.addEventListener('click', e=>{ const b=e.target.closest&&e.target.closest('[data-skcelact]'); if(!b||b.disabled) return; const [a,id]=b.dataset.skcelact.split('|');
-  if(a==='del'){ if(!b.dataset.pewne){ b.dataset.pewne='1'; b.textContent='Usunąć?'; b.classList.add('armed'); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.pewne; b.textContent='×'; b.classList.remove('armed'); } },3000); return; }
+  if(a==='del'){ if(!b.dataset.pewne){ b.dataset.pewne='1'; b.textContent='Usunąć?'; b.classList.add('armed'); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.pewne; b.textContent='Usuń'; b.classList.remove('armed'); } },3000); return; }
     return finUpdCfg(c=>{ c.skCele=c.skCele.filter(x=>x.id!==id); }); }
   finUpdCfg(c=>{ const L=[...c.skCele], i=L.findIndex(x=>x.id===id), j=i+(a==='up'?-1:1); if(i<0||j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; c.skCele=L; }); });
