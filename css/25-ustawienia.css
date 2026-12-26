@@ -103,7 +103,7 @@
 .set-skr .td-btn{flex:none}
 .set-zdj p{margin:6px 0 10px;font-size:13.5px;line-height:1.5;color:var(--muted)} .set-zdj p b{color:var(--ink)}
 .set-zle{color:var(--bad,#d64545)}
-.set-usun.armed,.set-usun:hover{border-color:var(--bad,#d64545);color:var(--bad,#d64545)}
+.set-usun:not(.armed):hover{border-color:var(--bad,#d64545);color:var(--bad,#d64545)}
 .set-zipb{margin-left:8px}
 #setBtn{position:relative}
 #setBtn.uwaga::after{content:"";position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--bad,#d64545);border:2px solid var(--shell,#fff)}
