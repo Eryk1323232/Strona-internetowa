@@ -150,3 +150,6 @@ td.mx-pct{color:var(--muted);width:70px}
 .mx-test:first-child .mx-tmv[data-mxact="tup"],.mx-test:last-child .mx-tmv[data-mxact="tdn"]{opacity:.3;pointer-events:none}
 .mx-test.mx-przes{animation:mxPrzes .45s ease}
 @keyframes mxPrzes{from{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}to{background:var(--surface)}}
+/* „Usuń zakładkę” na dole okienka Wyników */
+.mx-stopka{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.mx-stopka .td-btn{height:36px;padding:0 13px;font-size:13px}

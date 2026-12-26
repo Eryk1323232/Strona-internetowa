@@ -69,7 +69,6 @@
 .set-ark label{display:flex;flex-direction:column;gap:6px}
 .set-ark .set-in{min-width:0;width:100%}
 .set-acts{display:flex;gap:8px;flex-wrap:wrap}
-.td-btn.armed{border-color:var(--bad);color:var(--bad)}
 .set-about{display:flex;align-items:center;gap:16px;padding:6px 0 18px}
 .set-about .logo-img{width:76px;height:76px;margin:0}
 .set-about div{display:flex;flex-direction:column;gap:3px}

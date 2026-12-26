@@ -11,11 +11,10 @@
 /* strona Studia → Praca: teczki (js/60-praca-teczki.js) + „Praca inżynierska”: Wyniki Pawła, Wyniki moje, Pliki */
 function pPraca(){ return `<h1>Pra<span class="acc">ca</span></h1><div id="ptLista">${typeof ptStronaHtml==='function'?ptStronaHtml():''}</div><h2 class="pt-h">Praca inżynierska</h2><div class="calc-cards pr-wyn" id="prWyn">${mxKarty()}</div>`; }
 function mxKarty(){
-  return `    <button type="button" class="calc-card res" data-mxact="open" data-set="pawel"><div class="calc-ic" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h12M20 6v12L9 38a3 3 0 0 0 2.6 4.5h24.8A3 3 0 0 0 39 38L28 18V6"/><path d="M13.5 30h21"/><circle cx="21" cy="35" r="1.6" fill="currentColor" stroke="none"/><circle cx="27" cy="37" r="1.2" fill="currentColor" stroke="none"/></svg></div>
-      <h2>Wyniki Pawła</h2><span class="calc-count" id="mxCount-pawel">${mxCnt(MXS.pawel.length)}</span><span class="calc-open">Otwórz →</span></button>
-    <button type="button" class="calc-card res mine" data-mxact="open" data-set="moje"><div class="calc-ic" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h12M20 6v12L9 38a3 3 0 0 0 2.6 4.5h24.8A3 3 0 0 0 39 38L28 18V6"/><path d="M13.5 30h21"/><circle cx="21" cy="35" r="1.6" fill="currentColor" stroke="none"/><circle cx="27" cy="37" r="1.2" fill="currentColor" stroke="none"/></svg></div>
-      <h2>Wyniki moje</h2><span class="calc-count" id="mxCount-moje">${mxCnt(MXS.moje.length)}</span><span class="calc-open">Otwórz →</span></button>
-    ${typeof pfKarta==='function'?pfKarta():''}`;   /* Pliki — js/51-praca-pliki.js */
+  const kolba=`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h12M20 6v12L9 38a3 3 0 0 0 2.6 4.5h24.8A3 3 0 0 0 39 38L28 18V6"/><path d="M13.5 30h21"/><circle cx="21" cy="35" r="1.6" fill="currentColor" stroke="none"/><circle cx="27" cy="37" r="1.2" fill="currentColor" stroke="none"/></svg>`;
+  return Object.keys(MXC).filter(k=>!mxUsuniete.includes(k)).map(k=>`<button type="button" class="calc-card res${k==='moje'?' mine':''}" data-mxact="open" data-set="${k}"><div class="calc-ic" aria-hidden="true">${kolba}</div>
+      <h2>${MXC[k].title}</h2><span class="calc-count" id="mxCount-${k}">${mxCnt(MXS[k].length)}</span><span class="calc-open">Otwórz →</span></button>`).join('')
+    +(typeof pfKarta==='function'?pfKarta():'');   /* Pliki — js/51-praca-pliki.js */
 }
 function pCalcs(){
   return `<h1>Kalkula<span class="acc">tory</span></h1>
@@ -29,7 +28,7 @@ function pCalcs(){
 const MX_UNITS=['%','g','kg','ml','cz. mas.'];
 const mxNorm = (id,v={}) => ({id, n:String(v.n||''), note:String(v.note||''), c:+v.c||0, u:+v.u||+v.c||0,
   parts:(Array.isArray(v.parts)?v.parts:[]).map(p=>({n:String(p.n||''), v:+p.v||0, unit:MX_UNITS.includes(p.unit)?p.unit:'%'})),
-  tests:mxTestsNorm(v), base:String(v.base||''), o:(v.o===undefined||v.o===null||v.o==='')?null:+v.o});
+  tests:mxTestsNorm(v), base:String(v.base||''), bn:String(v.bn||''), o:(v.o===undefined||v.o===null||v.o==='')?null:+v.o});
 const mxZ = X => (Array.isArray(X)?X:[]).map(String).filter(x=>/^[\w-]{1,60}$/.test(x));
 /* zdjęcia należą do badań (t.z); starsze zdjęcia całej mieszanki (v.z) trafiają do pierwszego badania */
 function mxTestsNorm(v){
@@ -45,6 +44,21 @@ const MXC={
 const MXS={pawel:[], moje:[]};
 for(const k in MXC){ try{ const c=JSON.parse(store.get(MXC[k].key,'null')); if(Array.isArray(c)) MXS[k]=c.map(m=>mxNorm(m.id,m)); }catch(e){} }
 const saveMx = k => store.set(MXC[k].key, JSON.stringify(MXS[k]));
+/* nazwa lepiszcza przypisanego do mieszanki; bn = nazwa zapisana na stałe, gdy „Wyniki Pawła” zostały usunięte */
+const mxBaza = m => (MXS.pawel.find(x=>x.id===m.base)||{}).n || m.bn;
+/* zakładki usunięte na dobre („Usuń zakładkę” w okienku): najpierw pobiera się kopia całej strony ze zdjęciami, potem znikają wpisy */
+let mxUsuniete=[]; try{ mxUsuniete=(JSON.parse(store.get('mxUsuniete','[]'))||[]).filter(k=>k in MXC); }catch(e){}
+function mxUsunieteZChmury(j){ try{ const L=(JSON.parse(j||'[]')||[]).filter(k=>k in MXC); if(L.join()===mxUsuniete.join()) return; mxUsuniete=L; store.set('mxUsuniete',JSON.stringify(L)); if(mxM&&L.includes(mxM.set)){ mxM=null; mxRender(); } mxKafelki(); }catch(e){} }
+const mxKafelki = () => { const w=$('#prWyn'); if(w) w.innerHTML=mxKarty(); };
+async function mxUsunZakladke(k, btn){
+  btn.disabled=true; btn.textContent='Pobieram kopię…';
+  try{ await kopiaPobierz(true); }catch(e){ btn.disabled=false; btn.textContent='Kopia się nie udała, nic nie usunięto'; return; }
+  const zapisz=(set,m)=>cloud(db=>{ const {id,...d}=m; return db.collection(MXC[set].col).doc(id).set(d); });
+  if(k==='pawel'){ MXS.moje.filter(m=>m.base).forEach(m=>{ m.bn=mxBaza(m); m.base=''; zapisz('moje',m); }); saveMx('moje'); }
+  MXS[k].forEach(m=>cloud(db=>db.collection(MXC[k].col).doc(m.id).delete())); MXS[k]=[]; saveMx(k);
+  mxUsuniete=[...new Set([...mxUsuniete,k])]; const j=JSON.stringify(mxUsuniete); store.set('mxUsuniete',j); cloud(db=>db.collection('cfg').doc('mxUsuniete').set({j}));
+  mxM=null; mxRender(); mxKafelki();
+}
 let mxM=null; /* {set, mode:'list'} | {set, mode:'edit', id} */
 const MX_COL=['var(--accent)','var(--mark)','var(--ok)','#B58B5A','#8E6BB0','#5AA3A8','var(--bad)','#7A7066'];
 /* kolejność ustalana ręcznie strzałkami ↑↓ (pole o); wpisy bez o (starsze) — na górze, od najnowszego */
@@ -93,13 +107,14 @@ function mxModalHtml(){
       <button type="button" class="mx-add" data-mxact="new"><span aria-hidden="true">+</span>Dodaj mieszankę</button>
       ${L.length?`<div class="mx-list">${L.map((m,mi)=>{ const tot=m.parts.reduce((a,p)=>a+Math.max(0,p.v),0);
         return `<article class="mx-item" data-id="${esc(m.id)}"><div class="mx-ih"><span class="mx-grip" title="Przeciągnij, aby zmienić kolejność" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.3"/><circle cx="7" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="7" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="7" cy="13" r="1.3"/></svg></span><b>${esc(m.n||'Bez nazwy')}</b><div class="mx-acts"><span class="mx-ord"><button type="button" class="mx-mv" data-mxact="up" data-id="${esc(m.id)}" title="Przesuń wyżej" aria-label="Przesuń wyżej"${mi===0?' disabled':''}>↑</button><button type="button" class="mx-mv" data-mxact="down" data-id="${esc(m.id)}" title="Przesuń niżej" aria-label="Przesuń niżej"${mi===L.length-1?' disabled':''}>↓</button></span><button type="button" class="td-btn" data-mxact="pdf" data-id="${esc(m.id)}" title="Pobierz tę mieszankę jako PDF">PDF</button><button type="button" class="td-btn" data-mxact="dup" data-id="${esc(m.id)}" title="Skopiuj wpis — kopia pojawi się zaraz pod nim i otworzy do edycji">Kopiuj</button><button type="button" class="td-btn" data-mxact="edit" data-id="${esc(m.id)}">Edytuj</button><button type="button" class="g-del" data-mxact="del" data-id="${esc(m.id)}" aria-label="Usuń mieszankę">×</button></div></div>
-          ${m.base?(b=>b?`<p class="mx-base">Lepiszcze: <b>${esc(b.n)}</b></p>`:'')(MXS.pawel.find(x=>x.id===m.base)):''}
+          ${mxBaza(m)?`<p class="mx-base">Lepiszcze: <b>${esc(mxBaza(m))}</b></p>`:''}
           ${mxBar(m)}
           <table class="mx-t"><tbody>${m.parts.map((p,i)=>`<tr><td><span class="mx-dot" style="background:${MX_COL[i%MX_COL.length]}"></span>${esc(p.n)}</td><td class="n">${fmt(p.v, Number.isInteger(p.v)?0:2)} ${esc(p.unit)}</td><td class="n mx-pct">${tot?fmt(p.v/tot*100,1)+'%':''}</td></tr>`).join('')}</tbody></table>
           ${m.tests.length?`<div class="mx-tt${mxOtw.has(m.id)?' open':''}"><button type="button" class="mx-ttb label" data-mxbad="${esc(m.id)}" aria-expanded="${mxOtw.has(m.id)}">Badania <b>${m.tests.length}</b><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button><table class="mx-bt"><thead><tr><th>Badanie</th><th>Wynik</th><th>Uwagi</th></tr></thead><tbody>${m.tests.map(t=>`<tr${t.z.length?' class="mx-hasph"':''}><td><b>${esc(t.n)}</b></td><td class="mx-res">${esc(t.r)}</td><td class="mx-tn">${esc(t.note)}</td></tr>${t.z.length?`<tr class="mx-trph"><td colspan="3"><div class="mx-gal">${t.z.map(z=>`<img class="nt-img mx-img" data-zid="${esc(z)}" alt="Zdjęcie — kliknij, aby powiększyć">`).join('')}</div></td></tr>`:''}`).join('')}</tbody></table></div>`:''}
           ${m.note.trim()?`<p class="mx-note">${esc(m.note)}</p>`:''}
 </article>`; }).join('')}</div>`
-        :`<div class="nt-blank"><p>Nie ma jeszcze żadnej mieszanki. Kliknij „+ Dodaj mieszankę”.</p></div>`}`; }
+        :`<div class="nt-blank"><p>Nie ma jeszcze żadnej mieszanki. Kliknij „+ Dodaj mieszankę”.</p></div>`}
+      ${typeof PODGLAD!=='undefined'&&PODGLAD?'':`<div class="mx-stopka"><button type="button" class="td-btn" data-mxact="usunzak">Usuń zakładkę</button></div>`}`; }
   const m=MX.find(x=>x.id===mxM.id) || mxNorm('',{parts:C.rows.map(r=>({n:r[0],v:0,unit:'%'}))});
   const row=(p,i)=>`<div class="mx-row"><span class="mx-dot" style="background:${MX_COL[i%MX_COL.length]}"></span><input name="pn" value="${esc(p.n)}" placeholder="Składnik" aria-label="Składnik" autocomplete="off">
     <input name="pv" value="${p.v?String(p.v).replace('.',','):''}" placeholder="0" inputmode="decimal" aria-label="Proporcja" autocomplete="off">
@@ -107,7 +122,7 @@ function mxModalHtml(){
     <button type="button" class="g-del" data-mxact="rmrow" aria-label="Usuń składnik">×</button></div>`;
   return `<form class="mx-form"><div class="tr-top"><div><span class="label">${m.id?'Edycja':'Nowa mieszanka'}</span><h2>${m.id?esc(m.n||'Mieszanka'):'Dodaj mieszankę'}</h2></div>${close}</div>
     <label class="mx-f"><span class="label">Nazwa</span><input name="n" value="${esc(m.n)}" placeholder="${esc(C.ph)}" required autocomplete="off" maxlength="80"></label>
-    ${mxM.set==='moje'?`<label class="mx-f"><span class="label">Lepiszcze z Wyników Pawła</span><select name="base" class="mx-sel"><option value="">— nie wybrano —</option>${mxList('pawel').map(p=>`<option value="${esc(p.id)}"${p.id===m.base?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label>`:''}
+    ${mxM.set==='moje'&&mxUsuniete.includes('pawel')?`<label class="mx-f"><span class="label">Lepiszcze</span><input name="bn" value="${esc(m.bn)}" autocomplete="off" maxlength="80"></label>`:mxM.set==='moje'?`<label class="mx-f"><span class="label">Lepiszcze z Wyników Pawła</span><select name="base" class="mx-sel"><option value="">— nie wybrano —</option>${mxList('pawel').map(p=>`<option value="${esc(p.id)}"${p.id===m.base?' selected':''}>${esc(p.n)}</option>`).join('')}</select></label>`:''}
     <div class="mx-f"><span class="label">Skład i proporcje</span><div class="mx-rows">${m.parts.map(row).join('')}</div>
       <button type="button" class="mx-addrow" data-mxact="addrow">+ składnik</button><div class="mx-sum" id="mxSum"></div></div>
     <div class="mx-f"><span class="label">Badania</span><div class="mx-tests">${(m.tests.length?m.tests:[{n:'',r:'',note:''}]).map(t=>mxTestRow(t,C)).join('')}</div>
@@ -143,10 +158,10 @@ function mxPrintHtml(k, id, IMG={}){
   const C=MXC[k], L=mxList(k).filter(m=>!id||m.id===id);
   const tytul=id&&L[0]?`${C.title} – ${L[0].n||'mieszanka'}`:C.title;
   const data=new Date().toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'});
-  const item=m=>{ const tot=m.parts.reduce((a,p)=>a+Math.max(0,p.v),0), b=m.base&&MXS.pawel.find(x=>x.id===m.base);
+  const item=m=>{ const tot=m.parts.reduce((a,p)=>a+Math.max(0,p.v),0), b=mxBaza(m);
     return `<section class="mx${m.tests.some(t=>t.z.some(z=>IMG[z]))?' zph':''}">
       <h2>${esc(m.n||'Bez nazwy')}</h2>
-      ${b?`<p class="base">Lepiszcze: <b>${esc(b.n)}</b></p>`:''}
+      ${b?`<p class="base">Lepiszcze: <b>${esc(b)}</b></p>`:''}
       ${tot?`<div class="bar">${m.parts.map((p,i)=>p.v>0?`<i style="flex:${p.v};background:${MX_PCOL[i%MX_PCOL.length]}"></i>`:'').join('')}</div>`:''}
       <h3>Skład i proporcje</h3>
       <table><thead><tr><th>Składnik</th><th class="n">Ilość</th><th class="n">Udział</th></tr></thead><tbody>${m.parts.map((p,i)=>`<tr><td><span class="dot" style="background:${MX_PCOL[i%MX_PCOL.length]}"></span>${esc(p.n)}</td><td class="n">${fmt(p.v, Number.isInteger(p.v)?0:2)} ${esc(p.unit)}</td><td class="n">${tot?fmt(p.v/tot*100,1)+' %':''}</td></tr>`).join('')}</tbody></table>
@@ -213,6 +228,7 @@ document.addEventListener('click', e=>{
   if(a==='open'){ mxM={set:b.dataset.set||'pawel', mode:'list'}; return mxRender(); }
   if(a==='close'){ mxM=null; return mxRender(); }
   if(a==='up'||a==='down'){ return mxMove(mxM.set, b.dataset.id, a==='up'?-1:1); }
+  if(a==='usunzak'){ const n=MXS[mxM.set].length; if(ptPewne(b, n?`Na pewno? Pobiorę kopię i usunę: ${mxCnt(n)}`:'Na pewno usunąć?')) mxUsunZakladke(mxM.set, b); return; }
   if(a==='pdf'){ return mxPdf(mxM.set, b.dataset.id||''); }
   if(a==='new'){ mxM={...mxM, mode:'edit', id:''}; return mxRender(); }
   if(a==='edit'){ mxM={...mxM, mode:'edit', id:b.dataset.id}; return mxRender(); }
@@ -245,7 +261,7 @@ document.addEventListener('submit', e=>{
   const parts=[...f.querySelectorAll('.mx-row')].map(r=>({n:r.querySelector('[name=pn]').value.trim(), v:Math.max(0,gNum(r.querySelector('[name=pv]').value)||0), unit:r.querySelector('[name=pu]').value})).filter(p=>p.n);
   if(!parts.length){ $('#mxErr').textContent='Dodaj przynajmniej jeden składnik.'; return; }
   const tests=[...f.querySelectorAll('.mx-test')].map(r=>({n:r.querySelector('[name=tn]').value.trim(), r:r.querySelector('[name=tr]').value.trim(), note:r.querySelector('[name=tno]').value.trim(), z:[...r.querySelectorAll('.mx-ph[data-zid]')].map(x=>x.dataset.zid)})).filter(t=>t.n||t.r||t.note||t.z.length);
-  const k=mxM.set, old=MXS[k].find(x=>x.id===mxM.id), m=mxNorm(old?old.id:uid('m'),{n, parts, tests, base:f.base?f.base.value:'', note:f.note.value, c:old?old.c:Date.now(), u:Date.now(), o:old?old.o:(MXS[k].some(x=>x.o!==null)?Math.min(...MXS[k].filter(x=>x.o!==null).map(x=>x.o))-1:null)});
+  const k=mxM.set, old=MXS[k].find(x=>x.id===mxM.id), m=mxNorm(old?old.id:uid('m'),{n, parts, tests, base:f.base?f.base.value:'', bn:f.bn?f.bn.value.trim():old?old.bn:'', note:f.note.value, c:old?old.c:Date.now(), u:Date.now(), o:old?old.o:(MXS[k].some(x=>x.o!==null)?Math.min(...MXS[k].filter(x=>x.o!==null).map(x=>x.o))-1:null)});
   MXS[k]=old?MXS[k].map(x=>x.id===m.id?m:x):[m,...MXS[k]]; saveMx(k); cloud(db=>{ const {id,...d}=m; return db.collection(MXC[k].col).doc(id).set(d); });
   mxM={set:k, mode:'list'}; mxRender(); mxRefresh();
 });

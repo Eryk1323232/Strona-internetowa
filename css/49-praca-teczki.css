@@ -16,7 +16,7 @@ h2.pt-h{margin:0 0 14px}
 .pt-dod{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pt-dod .label{margin-right:4px}
 .pt-dod .td-btn,.pt-th .td-btn,.pt-fb .td-btn{height:36px;padding:0 13px;font-size:13px}
-.pt-panel .armed{color:var(--bad);border-color:var(--bad)}
+.pt-x.armed{background:var(--bad);border-color:var(--bad);color:var(--surface)}
 .pt-pd{display:flex}
 /* tabela */
 .pt-th{display:flex;align-items:center;gap:8px;margin-bottom:8px}
