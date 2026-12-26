@@ -1,4 +1,4 @@
-/* ════════ Praca → Pliki PDF (js/51-praca-pliki.js) ════════ */
+/* ════════ Praca → Pliki (js/51-praca-pliki.js) ════════ */
 .pf-panel{width:min(760px,100%);transition:box-shadow .15s}
 .pf-panel.pf-drop{box-shadow:0 0 0 3px var(--accent)}
 .pf-bar{display:flex;gap:10px;align-items:center;margin:4px 0 6px}
@@ -13,6 +13,8 @@
 .pf-otw{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:6px;border:0;border-radius:10px;background:none;color:var(--ink);text-align:left;cursor:pointer}
 .pf-otw:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .pf-ik{grid-row:span 2;width:38px;height:46px;border-radius:7px;display:grid;place-items:end center;padding-bottom:7px;background:linear-gradient(160deg,#ff6b6b,#d63a3a);color:#fff;font:700 9.5px var(--f-body);letter-spacing:.05em;box-shadow:inset -8px 8px 0 -4px rgba(255,255,255,.35)}
+.pf-ik.obr{background:linear-gradient(160deg,#5aa9e6,#2f73b8)} .pf-ik.inny{background:linear-gradient(160deg,#8b90a8,#5c6180)}
+.pf-obr{margin:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
 .pf-n{font:600 14.5px var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-meta{font-size:12px;color:var(--muted)} .pf-meta em{color:#E8890C;font-style:normal;font-weight:600}
 .pf-it .ai-ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
