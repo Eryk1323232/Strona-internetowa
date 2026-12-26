@@ -94,6 +94,9 @@
 <link rel="stylesheet" href="css/49-praca-teczki.css?v=96">
 <link rel="stylesheet" href="css/44-google-kalendarz.css?v=96">
 <link rel="stylesheet" href="css/23-wyglad-pillio.css?v=96">
+<link rel="stylesheet" href="css/50-motywy.css?v=96">
+<!-- zapisany motyw i tło (js/61-motywy.js) od razu, zanim strona się narysuje -->
+<script>(function(){try{var g=function(k){return localStorage.getItem(k)},r=document.documentElement,m=g('motyw')||'jasny',t=g('mtTyp'),c=g('mtCss');if(m!=='auto')r.setAttribute('data-theme',m==='ciemny'?'dark':'light');if(t)r.setAttribute('data-tlo',t);if(c){var s=document.createElement('style');s.id='mtStyl';s.textContent=c;document.head.appendChild(s)}}catch(e){}})();</script>
 </head>
 <body>
 <!-- ekran ładowania: tylko na telefonie / w zainstalowanej aplikacji; chowa go skrypt niżej po załadowaniu strony -->
@@ -210,6 +213,7 @@
 <script src="js/58-finanse-wyjazdy.js?v=96"></script>
 <script src="js/59-wot-moe.js?v=96"></script>
 <script src="js/60-praca-teczki.js?v=96"></script>
+<script src="js/61-motywy.js?v=96"></script>
 <script src="js/53-google-kalendarz.js?v=96"></script>
 <script src="js/13-router.js?v=96"></script>
 <script src="js/14-szkice-formularzy.js?v=96"></script>

@@ -6,6 +6,7 @@
      imie         imię w powitaniu na stronie głównej (js/03 → pStart)
      startStrona  podstrona otwierana po wejściu bez adresu # (js/13-router.js)
      motyw        jasny / auto / ciemny (applyTheme w js/13-router.js)
+     motywKolor / motywTlo   kolor motywu i tło (js/61-motywy.js)
      rozmiar      skala całej strony: 0.9 / 1 / 1.1 / 1.2 (CSS zoom)
      kopiaDni     co ile dni przycisk kopii ma świecić (0 = wyłączone; js/20-kopia-zapasowa.js)
      arkuszUrl / arkuszKlucz   połączenie z Arkuszem Google (js/12-synchronizacja.js)
@@ -17,7 +18,7 @@ const SET_KAT = [
   ['sync','Synchronizacja','<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>'],
   ['info','O stronie','<circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5v.5"/>']
 ];
-const SET_WERSJA = 'v135';   /* podbij przy KAŻDEJ zmianie na stronie — po tym sw.js poznaje nową wersję */
+const SET_WERSJA = 'v136';   /* podbij przy KAŻDEJ zmianie na stronie — po tym sw.js poznaje nową wersję */
 const SET_ROZM = [['0.9','Mały'],['1','Normalny'],['1.1','Duży'],['1.2','Bardzo duży']];
 let setOpen=false, setKat=store.get('setKat','ogolne');
 /* instalacja jako aplikacja: Chrome/Android wysyła „beforeinstallprompt” — zapamiętujemy i pokazujemy przycisk */
@@ -43,7 +44,8 @@ function setTresc(k){
     ${setRow('Skróty klawiszowe','<kbd>Ctrl</kbd> + <kbd>K</kbd> lub <kbd>/</kbd> — wyszukiwarka · <kbd>Esc</kbd> — zamyka okienka','')}`;
   if(k==='wyglad'){ const m=store.get('motyw','jasny');
     return `<h3>Wygląd</h3>
-    <div class="set-block"><b>Motyw</b><div class="set-themes">${[['jasny','Jasny'],['auto','Jak w systemie'],['ciemny','Ciemny']].map(([v,n])=>`<button type="button" class="set-th th-${v}" data-set="motyw" data-v="${v}" aria-pressed="${m===v}"><span class="set-prev" aria-hidden="true"><i></i><i></i><i></i></span><span>${n}</span></button>`).join('')}</div></div>
+    <div class="set-block"><b>Tryb</b><div class="set-themes">${[['jasny','Jasny'],['auto','Jak w systemie'],['ciemny','Ciemny']].map(([v,n])=>`<button type="button" class="set-th th-${v}" data-set="motyw" data-v="${v}" aria-pressed="${m===v}"><span class="set-prev" aria-hidden="true"><i></i><i></i><i></i></span><span>${n}</span></button>`).join('')}</div></div>
+    ${typeof mtUstawieniaHtml==='function'?mtUstawieniaHtml():''}
     ${setRow('Układ menu','Gdzie stoi menu na komputerze (na telefonie zawsze wysuwane)',setSeg('menuUklad', store.get('menuUklad','lewo'), [['lewo','Z lewej'],['prawo','Z prawej'],['gora','U góry']]))}
     ${setRow('Rozmiar strony','Powiększa lub zmniejsza tekst i wszystkie elementy',setSeg('rozmiar', store.get('rozmiar','1'), SET_ROZM))}`; }
   if(k==='dane'){ const t=typeof kopiaT==='function'?kopiaT():0, dni=store.get('kopiaDni','7');
@@ -79,12 +81,13 @@ function setRender(){
   if(!md){ sc=document.createElement('div'); sc.id='setScrim'; sc.className='tr-scrim'; document.body.appendChild(sc);
     md=document.createElement('div'); md.id='setModal'; md.className='set-modal'; md.setAttribute('role','dialog'); md.setAttribute('aria-modal','true'); md.setAttribute('aria-label','Ustawienia'); document.body.appendChild(md); }
   document.body.classList.add('tr-lock');
+  const bd=md.querySelector('.set-body'), y=bd&&md.dataset.kat===setKat?bd.scrollTop:0; md.dataset.kat=setKat;   /* wybór opcji nie przewija listy na górę */
   md.innerHTML=`<div class="set-panel">
     <aside class="set-side"><div class="set-head"><h2>Ustawienia</h2><button type="button" class="tr-x set-x" data-setact="zamknij" aria-label="Zamknij">✕</button></div>
       <nav class="set-nav" role="tablist">${SET_KAT.map(([k,n,ic])=>`<button type="button" role="tab" data-setkat="${k}" aria-selected="${k===setKat}"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${n}</span></button>`).join('')}</nav></aside>
-    <section class="set-body">${setTresc(setKat)}</section></div>`;
+    <section class="set-body">${setTresc(setKat)}</section></div>`; md.querySelector('.set-body').scrollTop=y;
 }
-const setOdswiezMotyw = () => { if(typeof applyTheme==='function') applyTheme(store.get('motyw','jasny')); };
+const setOdswiezMotyw = () => { if(typeof applyTheme==='function') applyTheme(store.get('motyw','jasny')); if(typeof mtZastosuj==='function') mtZastosuj(); };
 
 document.addEventListener('click', e=>{
   if(e.target.closest('#setBtn')){ setOpen=true; const b=$('#menuBtn'); if(b && $('#side').classList.contains('open')) b.click(); return setRender(); }

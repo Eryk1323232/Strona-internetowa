@@ -1,0 +1,35 @@
+/* ════════ Motywy i tło (js/61-motywy.js) ════════
+   html[data-tlo] = wybrane tło (gradient, wzór, zdjęcie): rysuje je html::before pod całą stroną,
+   a panele (menu, treść) robią się półprzezroczyste. --mt-kryj = krycie paneli, --mt-blur = rozmycie zdjęcia. */
+:root{--mt-kr:color-mix(in srgb,var(--accent) 30%,transparent);--mt-kr2:color-mix(in srgb,var(--accent) 12%,transparent);--mt-mgla:rgba(255,255,255,.1)}
+:root[data-theme="dark"]{--mt-mgla:rgba(8,9,18,.5)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--mt-mgla:rgba(8,9,18,.5)}}
+html[data-tlo]{--mt-muted:color-mix(in srgb,var(--muted) 45%,var(--ink))}
+html[data-tlo]::before{content:"";position:fixed;inset:calc(var(--mt-blur,0px)*-2);z-index:-1;background:var(--tlo,var(--page-bg));filter:blur(var(--mt-blur,0px));pointer-events:none}
+html[data-tlo]::after{content:"";position:fixed;inset:0;z-index:-1;background:var(--mt-mgla);pointer-events:none}
+html[data-tlo="milimetrowy"]::after,html[data-tlo="kropki"]::after{display:none}
+html[data-tlo] main,html[data-tlo] .side{background:color-mix(in srgb,var(--bg) var(--mt-kryj,78%),transparent)}
+html[data-tlo] .page>:is(p,.label,h2 small),html[data-tlo] .side :is(.grp,.ni,small,.mu-tog,.set-btn),html[data-tlo] .sbar{color:var(--mt-muted)}
+@media (min-width:901px){
+  html[data-tlo] .shell{background:none;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  html[data-tlo] .side{border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:22px;margin-right:12px}
+  html[data-tlo] body.mu-prawo .side{margin:0 0 0 12px}
+  html[data-tlo] body.mu-gora .side{margin:0}
+}
+html[data-tlo] .sbar{background:color-mix(in srgb,var(--surface) 88%,transparent)}
+@media (max-width:900px){ html[data-tlo] .side{background:var(--surface)} html[data-tlo] .mainc{min-height:calc(100vh - var(--sbar-h))} }
+@media print{ html[data-tlo]::before,html[data-tlo]::after{display:none} }
+/* wybór w Ustawieniach */
+.mt-k{display:flex;flex-wrap:wrap;gap:8px}
+.mt-kb{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 7px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:500 13.5px var(--f-body);cursor:pointer}
+.mt-kb i{width:24px;height:24px;border-radius:50%;flex:none}
+.mt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+.mt-t{display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;color:var(--ink);font:500 12.5px/1.3 var(--f-body);text-align:center;cursor:pointer}
+.mt-p{display:grid;place-items:center;height:66px;border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.mt-plus{border-style:dashed;color:var(--muted)} .mt-plus svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.mt-kb:hover,.mt-t:hover .mt-p{border-color:var(--accent)}
+.mt-kb[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.mt-t[aria-pressed="true"]{font-weight:600} .mt-t[aria-pressed="true"] .mt-p{box-shadow:0 0 0 2px var(--surface),0 0 0 4.5px var(--accent)}
+.mt-kb:focus-visible,.mt-t:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:14px}
+.mt-c{width:46px;height:40px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+.mt-r{width:220px;accent-color:var(--accent)}
