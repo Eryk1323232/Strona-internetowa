@@ -13,16 +13,6 @@
 .ww-nav b{min-width:96px;text-align:center}
 .ww-ar{width:30px;height:30px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font-size:17px;line-height:1;cursor:pointer}
 .ww-ar:disabled{opacity:.3;cursor:default}
-.ww-scroll{overflow-x:auto;margin:0 -4px}
-.ww-svg{display:block;width:100%;height:auto}
-.ww-zero{stroke:var(--line);stroke-width:1}
-.ww-bar{fill:var(--ok,#2f9e5b)} .ww-bar.neg{fill:var(--bad,#d64545)} .ww-bar.dz{opacity:.6}
-.ww-hit:hover .ww-bar{filter:brightness(1.12)}
-.ww-lab{font:13px var(--f-body);fill:var(--muted)} .ww-lab.dz{fill:var(--ink);font-weight:700}
-.ww-val{font:600 12.5px var(--f-body);fill:var(--ink)}
-.ww-wkb{fill:color-mix(in srgb,var(--muted) 8%,transparent)}
-.ww-wkl{font:600 12.5px var(--f-body);fill:var(--muted)}
-.ww-brak{fill:var(--muted);opacity:.5}
 .ww-pom{margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
 .ww-leg{display:flex;gap:10px;font-size:12px;color:var(--muted)} .ww-leg span{display:inline-flex;align-items:center;gap:5px}
 .ww-leg i,.ww-stack i{display:block;border-radius:3px}

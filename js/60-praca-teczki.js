@@ -87,9 +87,9 @@ function ptModalHtml(){
       <p class="pt-pom">Dane z Excela wkleisz wprost do tabeli: zaznacz komórkę, od której mają się zacząć, i Ctrl+V.</p>`,
     pliki:()=>`<div class="pt-pd"><label class="wz-add pf-dodaj"><input type="file" id="ptPlik" multiple hidden>+ Dodaj pliki</label></div>${P.length?pfListaHtml(P):'<div class="pf-pusto">Brak plików. Wybierz je przyciskiem albo przeciągnij tutaj.</div>'}`,
     nota:()=>`<textarea class="pt-nota" data-ptnota maxlength="${PT_MAX}" placeholder="Ustalenia, linki, co jeszcze zrobić…" aria-label="Notatka">${esc(t.nota)}</textarea>`,
-    ust:()=>`<form class="pt-f" data-nodraft>${pola(t)}<div class="pt-fb"><button type="submit" class="wz-add">Zapisz</button><button type="button" class="td-btn" data-ptarch>${t.arch?'Przywróć do bieżących':'Oznacz jako zakończoną'}</button><button type="button" class="td-btn" data-ptdel>Usuń teczkę</button></div></form>`};
+    ust:()=>`<form class="pt-f" data-nodraft>${pola(t)}<div class="pt-fb"><button type="submit" class="wz-add">Zapisz</button></div></form>`};
   return `<div class="tr-top"><div><span class="label">Praca · ${t.rok}</span><h2>${esc(t.n)}</h2>${ptTermin(t)}</div>${x}</div>
-    <div class="seg pt-seg" role="tablist" aria-label="Zawartość teczki">${Z.map(([k,n,c])=>`<button type="button" role="tab" data-pttab="${k}" aria-selected="${ptM.tab===k}">${n}${c?` ${c}`:''}</button>`).join('')}</div>
+    <div class="pt-pas"><div class="seg pt-seg" role="tablist" aria-label="Zawartość teczki">${Z.map(([k,n,c])=>`<button type="button" role="tab" data-pttab="${k}" aria-selected="${ptM.tab===k}">${n}${c?` ${c}`:''}</button>`).join('')}</div><span class="pt-akc"><button type="button" class="td-btn" data-ptarch>${t.arch?'Przywróć':'Zakończ'}</button><button type="button" class="td-btn" data-ptdel>Usuń teczkę</button></span></div>
     <p class="pf-msg" id="ptMsg" role="status">${esc(ptMsgT)}</p><div class="pt-tresc">${tresc[ptM.tab]()}</div>`;
 }
 function ptRender(fokus){
@@ -105,8 +105,9 @@ function ptRender(fokus){
 function ptStrona(){ const l=$('#ptLista'); if(l) l.innerHTML=ptStronaHtml(); }
 /* zmiana z chmury albo w plikach: nie przerysowuj pola, w którym ktoś właśnie pisze */
 function ptOdswiez(){ ptStrona(); if(!ptM) return; if(ptM.id && !PT.some(t=>t.id===ptM.id)){ ptM=null; return ptRender(); }
+  if(document.querySelector('#ptModal .armed')){ clearTimeout(ptOdswiez.t); ptOdswiez.t=setTimeout(ptOdswiez,4000); return; }   /* trwa potwierdzanie usunięcia — nie podmieniaj przycisku */
   const a=document.activeElement; if(!ptM.id || (a&&a.closest&&a.closest('#ptModal')&&/^(INPUT|TEXTAREA)$/.test(a.tagName))){ ptOdloz=!!ptM.id; return; } ptRender(); }
-document.addEventListener('focusout', e=>{ if(ptOdloz && e.target.closest && e.target.closest('#ptModal')) setTimeout(()=>{ if(ptOdloz) ptOdswiez(); },0); });
+document.addEventListener('focusout', e=>{ if(ptOdloz && e.target.closest && e.target.closest('#ptModal')) setTimeout(()=>{ if(ptOdloz) ptOdswiez(); },400); });
 function ptInfo(t){ ptMsgT=t; const m=$('#ptMsg'); if(m) m.textContent=t; }
 function ptZamknij(){ ptWyslijWszystko(); ptM=null; ptRender(); ptStrona(); }
 

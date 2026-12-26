@@ -54,3 +54,8 @@ h2.pt-h{margin:0 0 14px}
 .pt-wz input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .pt-fb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media (max-width:560px){ .pt-wz{grid-template-columns:1fr} .pt-th{flex-wrap:wrap} .pt-th .pt-tn{flex:1 1 100%;margin-left:0} .seg.pt-seg{display:flex;flex-wrap:nowrap;width:auto} .seg.pt-seg button{flex:1 1 auto;padding:9px 4px;white-space:nowrap} }
+.pt-pas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:4px 0 8px}
+.pt-pas .seg.pt-seg{margin:0}
+.pt-akc{display:flex;gap:8px}
+.pt-akc .td-btn{height:36px;padding:0 13px;font-size:13px}
+@media (max-width:560px){ .pt-pas .seg.pt-seg{flex:1 1 100%} }

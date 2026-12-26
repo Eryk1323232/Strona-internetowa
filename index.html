@@ -213,7 +213,7 @@
 <script src="js/53-google-kalendarz.js?v=96"></script>
 <script src="js/13-router.js?v=96"></script>
 <script src="js/14-szkice-formularzy.js?v=96"></script>
-<!-- aplikacja (PWA): sw.js trzyma kopię strony do pracy offline i zawsze pobiera świeże pliki, gdy jest internet -->
-<script>if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<!-- aplikacja (PWA): sw.js otwiera stronę z pamięci, a nową wersję rozpoznaje po SET_WERSJA (js/24-ustawienia.js); 30 s po starcie kontrola plików w tle -->
+<script>if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});setTimeout(()=>{const c=navigator.serviceWorker.controller;c&&c.postMessage({typ:'kontrola'})},30000);});</script>
 </body>
 </html>

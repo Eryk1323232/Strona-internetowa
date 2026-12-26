@@ -3,7 +3,7 @@
    Panel korzysta z wyglądu skrzynki (.sk-panel, .sk-head, .sk-close w css/20-skrzynka.css).
    ════════════════════════════════════════════════════════════════════════ */
 .kp-dot{display:none;position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
-.kp-btn.due{border-color:var(--accent);color:var(--accent);animation:kpPulse 2.4s ease-in-out infinite}
+.kp-btn.due{border-color:var(--accent);color:var(--accent);animation:kpPulse 2.4s ease-in-out 3}
 .kp-btn.due .kp-dot{display:block}
 .kp-btn.pv{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 @keyframes kpPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}50%{box-shadow:0 0 0 6px transparent}}

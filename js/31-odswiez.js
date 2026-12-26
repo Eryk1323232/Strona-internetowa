@@ -2,14 +2,16 @@
    PRZYCISK „ODŚWIEŻ” w nagłówku (przydatny zwłaszcza w aplikacji z ekranu głównego,
    gdzie nie ma przycisku przeglądarki). Najpierw zapisuje to, co czeka na zapis
    (trening, notatka, pole w edycji), potem przeładowuje stronę — kolejka do Arkusza
-   jest zapamiętana w przeglądarce, więc nic nie ginie. Skrót: F5 / Ctrl+R jak zwykle.
+   jest zapamiętana w przeglądarce, więc nic nie ginie. Przed przeładowaniem sw.js sprawdza wszystkie pliki strony (do 8 s). Skrót: F5 / Ctrl+R jak zwykle.
    ════════════════════════════════════════════════════════════════════════ */
 function odswiezStrone(){
   const b=$('#rfBtn'); if(b){ b.classList.add('spin'); b.disabled=true; }
   try{ const a=document.activeElement; if(a && a!==document.body) a.blur(); }catch(e){}
   try{ if(typeof trFlush==='function') trFlush(); }catch(e){}
   try{ if(typeof ntFlush==='function') ntFlush(); }catch(e){}
-  setTimeout(()=>location.reload(), 250);
+  const sw=navigator.serviceWorker&&navigator.serviceWorker.controller, min=new Promise(ok=>setTimeout(ok,250));
+  const pliki=!sw||!navigator.onLine?null:new Promise(ok=>{ const k=new MessageChannel(); k.port1.onmessage=ok; sw.postMessage({typ:'odswiez'},[k.port2]); setTimeout(ok,8000); });
+  Promise.all([min,pliki]).then(()=>location.reload());
 }
 (function(){
   const tools=document.querySelector('.hdr-tools'); if(!tools) return;

@@ -112,8 +112,6 @@
 /* Kolekcjoner (js/56-wot-kolekcjoner.js) — reszta wyglądu z Garażu (.ga-*) */
 .kol-tab tr.kol-mam td{opacity:.62}
 .kol-tab tr.kol-mam td:last-child{opacity:1}
-.kol-ok{color:var(--ok,#2f9e5b);font-weight:700;white-space:nowrap}
-.kol-brak{color:var(--muted);font-size:12.5px}
 .kol-pas{height:6px;margin:6px 0 2px;border-radius:999px;background:color-mix(in srgb,var(--muted) 18%,transparent);overflow:hidden}
 .kol-pas i{display:block;height:100%;border-radius:999px;background:var(--ok,#2f9e5b)}
 .wz-big small{font-size:.55em;color:var(--muted);font-weight:600}

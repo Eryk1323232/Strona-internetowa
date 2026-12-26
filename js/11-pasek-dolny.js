@@ -81,10 +81,13 @@ document.addEventListener('submit', async e=>{ if(!e.target.matches('form.wx-cit
   try{ await wxSetCity(q); }catch(err){ wxRefreshUI(); const w=$('#wWeather .wx-msg, #wWeather .wx-meta'); if(w) w.insertAdjacentHTML('beforebegin','<p class="wx-err">Nie znaleziono miasta „'+esc(q)+'”.</p>'); } });
 
 /* ——— zegar: pasek dolny + godzina na stronie głównej ——— */
+let tkMin='';   /* ostatnio pokazana minuta: reszta zmienia się tylko raz na minutę, co sekundę same sekundy */
 function tickClock(){
-  const n=new Date(), hm=n.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}), s=String(n.getSeconds()).padStart(2,'0');
+  const n=new Date(), sek=$('#sbTime em'), ht=$('#heroTime'), min=n.toDateString()+n.getHours()+':'+n.getMinutes();
+  if(min===tkMin && sek && (!ht||ht.textContent)){ sek.firstChild.nodeValue=':'+String(n.getSeconds()).padStart(2,'0'); return; }
+  tkMin=min; const hm=n.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}), s=String(n.getSeconds()).padStart(2,'0');
   const bt=$('#sbTime'); if(bt) bt.innerHTML=`${hm}<em>:${s}</em>`;
-  const ht=$('#heroTime'); if(ht) ht.textContent=hm;
+  if(ht) ht.textContent=hm;
   const bd=$('#sbDate'); if(bd) bd.textContent=n.toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'short'});
 }
 
@@ -93,12 +96,13 @@ document.body.insertAdjacentHTML('beforeend', `<footer id="sbar" class="sbar" ar
   <div class="sb-l"><button type="button" class="sb-sync" id="sbSync" data-s="local"><i aria-hidden="true"></i><span class="sb-hide"></span></button></div>
   <div class="sb-r"><span class="sb-date" id="sbDate"></span><span class="sb-time" id="sbTime"></span></div></footer>`);
 /* stan zapisu danych (kropka w pasku): zielona = zapisane w chmurze/Arkuszu, żółta = łączenie, czerwona = błąd, szara = tylko ta przeglądarka */
-function sbSyncRefresh(){ const b=$('#sbSync'); if(!b) return;
+let sbOst='';
+function sbSyncRefresh(){ const b=$('#sbSync'), stan=syncState+'|'+syncText(); if(!b||stan===sbOst) return; sbOst=stan;
   const L={cloud:'Zapisano', wait:'Łączenie…', err:'Błąd zapisu', local:'Tylko lokalnie'};
   b.dataset.s=syncState; b.querySelector('span').textContent=L[syncState]||''; b.title=syncText(); b.setAttribute('aria-label','Stan zapisu: '+syncText()); }
 document.addEventListener('click', e=>{ if(e.target.closest('#sbSync')) snipToast(syncText()+(syncState==='err'&&window.arkuszBlad?' Szczegóły: '+window.arkuszBlad:'')+''); });   /* na telefonie: dotknij kropki */
-sbSyncRefresh(); setInterval(sbSyncRefresh, 2000);
-tickClock(); setInterval(tickClock, 1000);
+sbSyncRefresh(); setInterval(()=>{ if(!document.hidden) sbSyncRefresh(); }, 2000);
+tickClock(); setInterval(()=>{ if(!document.hidden) tickClock(); }, 1000);
 wxRefreshUI(); wxLoad(); setInterval(()=>wxLoad(), 30*60e3);
 
 /* ——— krótki komunikat na dole ekranu ——— */

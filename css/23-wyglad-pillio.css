@@ -121,7 +121,7 @@ section.block{border-top:0;margin-top:34px;padding-top:0}
 .block-head h2::before{display:none}
 
 /* ——— karty, kafle, panele ——— */
-.cell,.grid .cell:nth-child(n),.widget,.g-form,.calc,.cv,.chart,.day,.tier,details.nation,.branch,.nt-tile,.td-today,.px-row,.dk-card,.calc-card,.sub,.pl-card,.tr-ex,.tr-day,.tr-entry,.kp-card,.fin-acc,.bk-card{
+.cell,.grid .cell:nth-child(n),.widget,.g-form,.calc,.cv,.chart,.day,.tier,details.nation,.branch,.nt-tile,.td-today,.px-row,.dk-card,.calc-card,.sub,.pl-card,.tr-ex,.tr-day,.tr-entry,.kp-card,.bk-card{
   background-color:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
 .grid{gap:14px;background:none;border:0}
 .grid .cell:first-child{border-top:1px solid var(--line)}
