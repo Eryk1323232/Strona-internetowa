@@ -142,7 +142,7 @@ Jeden wiersz, `id` = `konto`. Zapisuje projekt „WoT Garaż” co godzinę i pr
 | `Premium` | tekst | `TAK` / `NIE` (wg API) |
 | `Aktualizacja` | tekst | `yyyy-MM-dd HH:mm` |
 
-Koniec obecnego konta premium wpisuje się ręcznie na stronie: kolekcja `cfg`, dokument `wotPremium`, pole `d` = `RRRR-MM-DD` (ma pierwszeństwo przed API).
+Strona nie pokazuje dni premium (od v141): API nie podaje obecnego „WoT Premium”.
 
 ---
 
@@ -153,4 +153,4 @@ Kolekcje używane przez stronę, jeszcze bez opisu pól — uzupełniać przy pr
 - **World of Tanks:** `garaz` (czołgi z przepustki/obligacji w garażu: `g`, `n`), `mag`, `exp`, `oblig`, `wotZakupy`, `wotCele`, `wotGarazCeny` (opis wyżej), `wotGaraz` (stara ręczna lista — nieużywana od v67)
 - **Studia:** `todo`, `todoListy`, `notatki`, `notatkiCfg`, `dyski`, `mieszanki`, `mieszankiMoje`
 - **Prywatne:** `treningi`, `plany`, `posiadowki`, `subskrypcje`, `bukKonta`, `bukOps`, `bukCfg`, `finOps`, `finStale`, `finCfg`, `cv`
-- **Ustawienia:** `cfg` (dokumenty m.in. `zetony`, `bastion`, `uklad`, `szybkie`, `kopia`, `cwiczenia`, `wotFxp`, `wotGarazUrl`, `wotPremium`)
+- **Ustawienia:** `cfg` (dokumenty m.in. `zetony`, `bastion`, `uklad`, `szybkie`, `kopia`, `cwiczenia`, `wotFxp`, `wotGarazUrl`)

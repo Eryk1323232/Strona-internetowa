@@ -12,7 +12,7 @@
    cloud(fn) – zapis do chmury (Arkusz Google, patrz 12-synchronizacja.js).
    ════════════════════════════════════════════════════════════════════════ */
 
-const WOT_TABS = [['przep','Przepustka'],['oblig','Obligacje'],['mag','Magazyn'],['gar','Garaż'],['exp','Expienie'],['moe','MOE'],['tryby','Tryby'],['zak','Zakupy'],['kol','Kolekcjoner'],['wyk','Wykresy']];
+const WOT_TABS = [['przep','Przepustka'],['oblig','Obligacje'],['mag','Magazyn'],['gar','Garaż'],['exp','Expienie'],['moe','MOE'],['tryby','Tryby'],['zak','Zakupy'],['kol','Kolekcjoner']];
 const TIERS = ['V','VI','VII','VIII','IX','X'];
 
 /* liczniki wyliczane ze stanu */
@@ -90,7 +90,6 @@ function wotPanel(k){
   if(k==='gar') return grHtml();   /* js/42-wot-garaz.js */
   if(k==='tryby') return tyHtml();   /* js/45-wot-tryby.js */
   if(k==='kol') return kolWejscie();   /* js/56-wot-kolekcjoner.js */
-  if(k==='wyk') return `<div id="wwBox">${wwHtml()}</div>`;   /* js/55-wot-wykresy.js */
   const top = wotSummary(k);
   if(k==='przep'){
     const rows=D.przep.map(x=>`<tr class="${has(x[2])?'':'dim'}"><td>${box(x[2])}</td><td class="mono">${x[0]}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td class="n">${x[3]}</td></tr>`).join('');
