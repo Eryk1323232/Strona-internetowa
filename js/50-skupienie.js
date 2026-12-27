@@ -25,7 +25,7 @@ function foKoniecFazy(pominieto){
     Object.keys(FO_D).sort().slice(0,-60).forEach(k=>delete FO_D[k]); store.set('skupDni', JSON.stringify(FO_D)); cloud(db=>db.collection('cfg').doc('skupienie').set({j:JSON.stringify(FO_D), u:Date.now()})); }
   FO.faza=f==='praca'?(FO.nr>0&&FO.nr%FO_U.cykl===0?'dluga':'przerwa'):'praca'; FO.tryb='stop'; FO.koniec=0; FO.zost=0; foZapisz();
   if(!pominieto){ foDzwiek(); const t=f==='praca'?`Koniec skupienia — czas na ${FO.faza==='dluga'?'długą ':''}przerwę (${foMin(FO.faza)} min)`:'Koniec przerwy — wracamy do pracy';
-    try{ if('Notification' in window && Notification.permission==='granted') new Notification('Pracownia', {body:t, tag:'skupienie'}); }catch(e){}
+    try{ if('Notification' in window && Notification.permission==='granted') new Notification('Orbita', {body:t, tag:'skupienie'}); }catch(e){}
     if(typeof snipToast==='function') snipToast(t); }
   foRysuj();
 }

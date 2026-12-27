@@ -4,13 +4,13 @@
    Zakładki (przełączane u góry, zapamiętane): Kalendarz (miesiąc + wydarzenia dnia),
    Dziś (zadania z odhaczaniem, trening, najbliższe 2 tygodnie), Kasa (szybki wydatek + ile zostaje).
    • Instalacja na Windows: ⚙ → Ogólne → „Widżet na pulpit” → Otwórz widżet → w Chrome/Edge
-     ikona „Zainstaluj” w pasku adresu. Osobna aplikacja „Pracownia – widżet”
+     ikona „Zainstaluj” w pasku adresu. Osobna aplikacja „Orbita – widżet”
      (manifest-widzet.webmanifest, bez paska tytułu: window-controls-overlay).
    • Lively Wallpaper (widżet wbudowany w pulpit): „Kopiuj link do Lively” — link ma w sobie
      połączenie z Arkuszem (Lively ma własną przeglądarkę, bez Twoich danych). Hasło znika z adresu
      po pierwszym otwarciu (js/12-synchronizacja.js → arkuszUstawienia).
    • Dane odświeżają się same (synchronizacja co 30 s + przerysowanie co minutę i po powrocie do okna).
-   • Kliknięcie w coś, co prowadzi do innej podstrony, otwiera pełną Pracownię w przeglądarce.
+   • Kliknięcie w coś, co prowadzi do innej podstrony, otwiera pełną Orbitę w przeglądarce.
    ════════════════════════════════════════════════════════════════════════ */
 const WZ_TRYB = /[?&]widzet(=|&|$)/.test(location.search);
 const WZ_TABS = [['kal','Kalendarz'],['dzis','Dziś'],['kasa','Kasa']];
@@ -55,7 +55,7 @@ function pWidzet(){
   return `<div class="wz" id="wz"><div class="wz-top"><div class="seg wz-tabs" role="tablist">${WZ_TABS.map(([k,n])=>`<button type="button" role="tab" data-wztab="${k}" aria-selected="${wzTab===k}">${n}</button>`).join('')}</div>
     <button type="button" class="wz-ref" data-wzref="1" title="Odśwież" aria-label="Odśwież"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5A8 8 0 1 0 17.7 17"/><path d="M20 4.5v7h-7"/></svg></button></div>
     <div class="wz-body" id="wzBody">${wzPanel()}</div>
-    <div class="wz-foot"><span id="wzCzas">${new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}</span><a href="./#start" target="pracownia">Otwórz Pracownię ↗</a></div></div>`;
+    <div class="wz-foot"><span id="wzCzas">${new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}</span><a href="./#start" target="pracownia">Otwórz Orbitę ↗</a></div></div>`;
 }
 function wzOdswiez(sila){
   const b=$('#wzBody'); if(!b) return;
@@ -82,6 +82,6 @@ async function wzKopiujLively(btn){
   setTimeout(()=>{ if(btn.isConnected) btn.textContent='Kopiuj link do Lively'; },2500);
 }
 function wzUstawieniaHtml(){
-  return setRow('Widżet na pulpit','Małe okienko z kalendarzem, zadaniami na dziś i szybkim wydatkiem (przełączasz u góry). Otwórz → w Chrome/Edge kliknij „Zainstaluj” w pasku adresu → aplikacja „Pracownia – widżet”. Ustaw rozmiar i miejsce; prawy klik na ikonie → „Uruchamiaj przy logowaniu”.',
+  return setRow('Widżet na pulpit','Małe okienko z kalendarzem, zadaniami na dziś i szybkim wydatkiem (przełączasz u góry). Otwórz → w Chrome/Edge kliknij „Zainstaluj” w pasku adresu → aplikacja „Orbita – widżet”. Ustaw rozmiar i miejsce; prawy klik na ikonie → „Uruchamiaj przy logowaniu”.',
     `<div class="set-acts"><button type="button" class="td-btn" data-setact="wzopen">Otwórz widżet</button><button type="button" class="td-btn" data-setact="wzlively" title="Lively Wallpaper — darmowy program, który wstawia stronę na pulpit pod ikonami">Kopiuj link do Lively</button></div>`);
 }

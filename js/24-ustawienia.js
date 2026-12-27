@@ -18,7 +18,7 @@ const SET_KAT = [
   ['sync','Synchronizacja','<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>'],
   ['info','O stronie','<circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5v.5"/>']
 ];
-const SET_WERSJA = 'v138';   /* podbij przy KAŻDEJ zmianie na stronie — po tym sw.js poznaje nową wersję */
+const SET_WERSJA = 'v139';   /* podbij przy KAŻDEJ zmianie na stronie — po tym sw.js poznaje nową wersję */
 const SET_ROZM = [['0.9','Mały'],['1','Normalny'],['1.1','Duży'],['1.2','Bardzo duży']];
 let setOpen=false, setKat=store.get('setKat','ogolne');
 /* instalacja jako aplikacja: Chrome/Android wysyła „beforeinstallprompt” — zapamiętujemy i pokazujemy przycisk */
@@ -71,7 +71,7 @@ function setTresc(k){
       <div class="set-acts"><button type="submit" class="set-main">Zapisz i połącz</button>${store.get('arkuszUrl','')?`<button type="button" class="td-btn" data-setact="rozlacz">Rozłącz to urządzenie</button>`:''}</div>
       <p class="set-note" id="setArkMsg"></p></form>`; }
   return `<h3>O stronie</h3>
-    <div class="set-about"><span class="logo-img" aria-hidden="true"><img class="lg-jasne" src="img/logo-jasne-192.png" alt=""><img class="lg-ciemne" src="img/logo-192.png" alt=""></span><div><b>Pracownia</b><span>wersja ${SET_WERSJA} · GitHub Pages</span></div></div>
+    <div class="set-about"><span class="logo-img" aria-hidden="true"><img class="lg-jasne" src="img/logo-jasne-192.png" alt=""><img class="lg-ciemne" src="img/logo-192.png" alt=""></span><div><b>Orbita</b><span>wersja ${SET_WERSJA} · GitHub Pages</span></div></div>
     ${setRow('Kod strony','Repozytorium na GitHubie',`<a class="td-btn set-link" href="https://github.com/Eryk1323232/Strona-internetowa" target="_blank" rel="noopener">Otwórz ↗</a>`)}
     ${setRow('Odśwież stronę','Gdy nie widać najnowszych zmian — wczytuje stronę od nowa',`<button type="button" class="td-btn" data-setact="odswiez">Odśwież</button>`)}`;
 }

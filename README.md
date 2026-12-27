@@ -1,4 +1,6 @@
-# Pracownia — prywatna strona Eryka
+# Orbita — prywatna strona Eryka
+
+Do v138 strona nazywała się „Pracownia”. Foldery na Dysku Google („Pracownia – …”), pamięć `pracownia-…` i znacznik kopii zapasowej zostają pod starą nazwą, bo kod szuka po nich danych.
 
 Strona do codziennego użytku: studia (To-Do, notatki, kalkulatory, dyski), gry (World of Tanks, Farming Simulator 25) i sprawy prywatne (siłownia, posiadówki, subskrypcje, pieniądze).
 Czysty HTML + CSS + JavaScript — bez instalowania czegokolwiek i bez „budowania”.

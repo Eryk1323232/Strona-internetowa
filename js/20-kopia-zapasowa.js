@@ -21,13 +21,13 @@ const kopiaDzien = t => new Date(t).toLocaleDateString('pl-PL',{day:'numeric', m
 function kopiaDane(){ const d={}; try{ Object.keys(localStorage).forEach(k=>{ if(!KOPIA_POMIN(k)) d[k]=localStorage.getItem(k); }); }catch(e){} return d; }
 async function kopiaPobierz(zeZdjeciami){
   const d=kopiaDane(), t=Date.now(), json=JSON.stringify({app:'Pracownia', v:1, t, d}, null, 1);
-  let plik=`Pracownia-kopia-${todayISO()}.json`, blob=new Blob([json], {type:'application/json'}), dopisek='';
+  let plik=`Orbita-kopia-${todayISO()}.json`, blob=new Blob([json], {type:'application/json'}), dopisek='';
   if(zeZdjeciami && typeof zdjUzywane==='function'){   /* .zip: kopia.json + zdjecia/<id>.jpg (js/34-zip.js, js/37-skrypt-i-zdjecia.js) */
     const Z=[...zdjUzywane()], pliki=[{name:'kopia.json', data:json}]; let brak=0;
     for(let i=0;i<Z.length;i++){ kopiaRender(`Pobieram zdjęcia… ${i+1} / ${Z.length}`);
       const b=await ntzBlob(Z[i]); if(!b){ brak++; continue; }
       pliki.push({name:`zdjecia/${Z[i]}.${/png/.test(b.type)?'png':'jpg'}`, data:new Uint8Array(await b.arrayBuffer())}); }
-    blob=zipStworz(pliki); plik=`Pracownia-kopia-${todayISO()}.zip`;
+    blob=zipStworz(pliki); plik=`Orbita-kopia-${todayISO()}.zip`;
     dopisek=` Zdjęcia: ${pliki.length-1}${brak?`, niedostępne: ${brak} (brak połączenia z Dyskiem?)`:''}.`; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=plik; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
@@ -49,7 +49,7 @@ async function kopiaWgraj(file){
 }
 function kopiaOtworz(tekst, nazwa){ const file={name:nazwa}, r={result:tekst};
   { let j=null; try{ j=JSON.parse(r.result); }catch(e){}
-    if(!j || j.app!=='Pracownia' || !j.d || typeof j.d!=='object') return kopiaRender('To nie jest plik kopii tej strony.', true);
+    if(!j || j.app!=='Pracownia' /* dawna nazwa strony, znacznik formatu kopii: nie zmieniać */ || !j.d || typeof j.d!=='object') return kopiaRender('To nie jest plik kopii tej strony.', true);
     try{ sessionStorage.setItem('podglad', JSON.stringify({t:+j.t||0, plik:file.name, d:j.d})); }
     catch(e){ return kopiaRender('Plik jest za duży, żeby go otworzyć w podglądzie.', true); }
     location.reload(); }
