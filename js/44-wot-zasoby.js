@@ -8,7 +8,8 @@
    (store 'wotKonto'), więc panel widać też bez sieci.
 
    KONTO PREMIUM: Wargaming API zwraca tylko stary typ premium (sprzed 2019), więc datę
-   końca obecnego „WoT Premium” wpisuje się ręcznie — klik w kafelek „Premium”.
+   końca obecnego „WoT Premium” wpisuje się ręcznie — klik w kafelek „Premium”: liczba dni z gry
+   albo data (pola przeliczają się nawzajem), przyciski +1/+3/+7/+30 doliczają dni z paczek.
    Zapis: przeglądarka ('gkPremium') + chmura (kolekcja cfg, dokument 'wotPremium', pole d = 'RRRR-MM-DD').
    Data wpisana ręcznie ma pierwszeństwo przed API.
 
@@ -36,6 +37,8 @@ const gkNum = v => { if(v===''||v===null||v===undefined) return null; const n=Nu
 const gkKrotko = n => n>=1e6 ? (Math.floor(n/1e4)/100).toFixed(2).replace('.',',')+' mln' : fmt(n,0);
 const gkDni = n => n===1 ? '1 dzień' : `${fmt(n,0)} dni`;
 
+/* dni od dziś do daty końca — tak samo liczy wykres (js/55) */
+const gkZostalo = iso => Math.round((isoDate(iso)-isoDate(todayISO()))/864e5);
 /* koniec premium: ręczna data → inaczej API (jeśli aktywne) → null */
 function gkPremium(){
   if(/^\d{4}-\d{2}-\d{2}$/.test(gkPremRecz)) return {d:new Date(gkPremRecz+'T23:59:59'), recz:true, txt:gkPremRecz};
@@ -65,18 +68,21 @@ function gkHtml(){
   const it=(k,l,v,t)=>`<div class="gk-it gk-${k}" title="${esc(t)}">${gkIk(k)}<span class="gk-t"><b>${v}</b><span class="gk-l">${l}</span></span></div>`;
 
   const p=gkPremium();
-  let premV='brak', premL='Premium', premCl='', premT='Konto premium: kliknij, żeby wpisać datę końca';
+  let premV='brak', premL='Premium', premCl='', premT='Konto premium: kliknij, żeby wpisać liczbę dni';
   if(p){
-    const dni=Math.ceil((p.d-Date.now())/86400000), dm=p.txt.slice(8,10)+'.'+p.txt.slice(5,7)+'.'+p.txt.slice(0,4);
+    const dni=gkZostalo(isoOf(p.d)), dm=p.txt.slice(8,10)+'.'+p.txt.slice(5,7)+'.'+p.txt.slice(0,4);
     if(dni<0){ premV='wygasło'; premCl=' gk-uwaga'; }
     else { premV=dni===0?'dziś koniec':gkDni(dni); premL=`Premium do ${dm}`; if(dni<=3) premCl=' gk-uwaga'; }
     premT=`Konto premium do ${dm}${p.recz?' (data wpisana ręcznie)':''} — kliknij, żeby zmienić`;
   } else premCl=' gk-brak';
   const prem = `<button type="button" class="gk-it gk-pr${premCl}" data-gkprem title="${esc(premT)}" aria-expanded="${gkPremEdycja}">${gkIk('pr')}<span class="gk-t"><b>${premV}</b><span class="gk-l">${premL}</span></span></button>`;
-  const pop = gkPremEdycja ? `<form class="gk-pop" autocomplete="off"><label><span>Koniec konta premium</span>
-      <input type="date" name="d" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(gkPremRecz)?gkPremRecz:'')}"></label>
-      <div class="gk-pop-b"><button type="submit" class="gk-pop-ok">Zapisz</button>${gkPremRecz?'<button type="button" class="gk-pop-x" data-gkpremx>Usuń datę</button>':''}<button type="button" class="gk-pop-x" data-gkpremz>Anuluj</button></div>
-      <small>API Wargaming nie podaje obecnego „WoT Premium”, dlatego datę wpisujesz raz sam.</small></form>` : '';
+  const maDate=/^\d{4}-\d{2}-\d{2}$/.test(gkPremRecz);
+  const pop = gkPremEdycja ? `<form class="gk-pop" autocomplete="off">
+      <label><span>Ile dni pokazuje gra</span><input type="number" name="n" inputmode="numeric" min="0" max="9999" step="1" value="${maDate?Math.max(0,gkZostalo(gkPremRecz)):''}"></label>
+      <div class="gk-pop-b" role="group" aria-label="Dolicz dni z paczek">${[1,3,7,30].map(n=>`<button type="button" class="gk-pop-x" data-gkplus="${n}">+${n}</button>`).join('')}</div>
+      <label><span>albo data końca</span><input type="date" name="d" value="${maDate?esc(gkPremRecz):''}"></label>
+      <div class="gk-pop-b"><button type="submit" class="gk-pop-ok">Zapisz</button>${gkPremRecz?'<button type="button" class="gk-pop-x" data-gkpremx>Usuń</button>':''}<button type="button" class="gk-pop-x" data-gkpremz>Anuluj</button></div>
+      <small>Wargaming nie udostępnia stronie dni „WoT Premium”. Strona sama odlicza kolejne dni, a po zdobyciu nowych popraw liczbę tutaj.</small></form>` : '';
 
   return `<div class="gk" id="gkPanel" role="group" aria-label="Zasoby konta World of Tanks${GK['Aktualizacja']?' (stan z '+esc(GK['Aktualizacja'])+')':''}">
     ${kr!==null?it('kr','Kredyty',gkKrotko(kr),`Kredyty: ${fmt(kr,0)} · stan z ${GK['Aktualizacja']||'—'}`):''}
@@ -100,6 +106,7 @@ function gkPozycja(){
   if(window.matchMedia('(min-width:1100px)').matches){
     p.classList.add('gk-obok');
     const it=p.querySelector('.gk-it'), wys=it?it.offsetHeight:p.offsetHeight;
+    if(p.offsetHeight>wys*1.5){ p.classList.remove('gk-obok'); p.style.top=''; return; }   /* nie mieści się w jednej linii → pod tytułem, żeby nie zasłaniał zakładek */
     p.style.top = Math.max(0, h.offsetTop + (h.offsetHeight - wys)/2) + 'px';
   } else { p.classList.remove('gk-obok'); p.style.top=''; }
 }
@@ -118,9 +125,15 @@ function gkUstawPrem(d){
   cloud(db=>db.collection('cfg').doc('wotPremium').set({d}));
 }
 
+/* pole dni ↔ pole daty */
+function gkPrzelicz(el){ const f=el.form.elements;
+  if(el.name==='n') f.d.value=el.value!==''&&+el.value>=0&&+el.value<=9999 ? isoAdd(todayISO(), Math.floor(+el.value)) : '';
+  else f.n.value=el.value ? Math.max(0,gkZostalo(el.value)) : ''; }
+document.addEventListener('input', e=>{ if(e.target.matches&&e.target.matches('.gk-pop input')) gkPrzelicz(e.target); });
 document.addEventListener('click', e=>{
   if(!e.target.closest) return;
-  if(e.target.closest('[data-gkprem]')){ gkPremEdycja=!gkPremEdycja; gkWstaw(); const i=$('.gk-pop input'); i&&i.focus(); return; }
+  if(e.target.closest('[data-gkprem]')){ gkPremEdycja=!gkPremEdycja; gkWstaw(); const i=$('.gk-pop input'); i&&(i.focus(),i.select()); return; }
+  const pl=e.target.closest('[data-gkplus]'); if(pl){ const n=pl.closest('form').elements.n; n.value=Math.max(0,+n.value||0)+(+pl.dataset.gkplus); return gkPrzelicz(n); }
   if(e.target.closest('[data-gkpremz]')){ gkPremEdycja=false; return gkWstaw(); }
   if(e.target.closest('[data-gkpremx]')){ gkUstawPrem(''); gkPremEdycja=false; return gkWstaw(); }
   if(gkPremEdycja && !e.target.closest('.gk-pop')){ gkPremEdycja=false; gkWstaw(); }
