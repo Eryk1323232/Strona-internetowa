@@ -25,7 +25,7 @@ const WZ_WAL_KAT = { czolg:'kr', magazyn:'kr', premium:'zl', zloto:'zl' };   /* 
 const wzR = v => Math.round((+v||0)*100)/100;
 const wzNorm = (id,v={}) => { const kat=WZ_KAT[v.kat]?v.kat:'inne', il=kat==='czolg'?1:Math.max(1,Math.round(+v.il||1)), cb=Math.max(0,wzR(v.cb));
   const r=Math.min(100,Math.max(0,+v.r||0)), cz=wzR(cb*(1-r/100)), w=WZ_WAL_KAT[kat]||(WZ_WAL[v.w]?v.w:'zl');
-  return {id, kat, n:String(v.n||'').slice(0,80), nacja:String(v.nacja||''), tier:String(v.tier||''), cb, r, cz, il, w, done:!!v.done, dk:String(v.dk||''), c:+v.c||0}; };
+  return {id, kat, n:(kat==='magazyn'?magNowa:String)(String(v.n||'')).slice(0,80), nacja:String(v.nacja||''), tier:String(v.tier||''), cb, r, cz, il, w, done:!!v.done, dk:String(v.dk||''), c:+v.c||0}; };
 let WZ=[]; try{ const c=JSON.parse(store.get('wotZakupy','null')); if(Array.isArray(c)) WZ=c.map(x=>wzNorm(x.id,x)); }catch(e){}
 const saveWz = () => store.set('wotZakupy', JSON.stringify(WZ));
 const wzPush = x => cloud(db=>{ const {id,...v}=x; return db.collection('wotZakupy').doc(id).set(v); });

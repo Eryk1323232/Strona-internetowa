@@ -25,7 +25,11 @@ const obDot = r => { if(has(r.n) || typeof GK==='undefined' || !GK) return ''; c
   const c=ob>=p?'ok':ob>=p*0.75?'blisko':'brak', t=ob>=p?'Stać Cię — zostanie '+fmt(ob-p,0)+' obl.':'Brakuje '+fmt(p-ob,0)+' obl.';
   return `<span class="ob-dot ${c}" title="${t}" role="img" aria-label="${t}"></span>`; };
 const obligNeed = rows => rows.filter(r=>!has(r.n)).reduce((a,r)=>a+(+r.p||0),0);
-const magQty = (n, def) => { const v=S.mag[slug(n)]; return (v===undefined||v===null)? def : v; };
+/* przedmioty magazynu mają pełne nazwy z gry; stan zapisany jest pod identyfikatorem z dawnej krótkiej nazwy (nowa → stara), więc nic się nie przenosi */
+const MAG_STARE = {"Ulepszone radio": "Radio", "System obserwacji dowódcy": "CVS", "Mechanizm dosyłający kl.1": "Dosyłacz kl.1", "Mechanizm dosyłający kl.2": "Dosyłacz kl.2", "Stabilizator pionowy kl.1": "Stabilizator kl.1", "Stabilizator pionowy kl.2": "Stabilizator kl.2", "Ulepszony mechanizm obracania kl.1": "Obracarka kl.1", "Ulepszony mechanizm obracania kl.2": "Obracarka kl.2", "Mała osłona przeciwodłamkowa": "Mała osłona", "Średnia osłona przeciwodłamkowa": "Średnia osłona", "Duża osłona przeciwodłamkowa": "Duża osłona", "Bardzo duża osłona przeciwodłamkowa": "Bardzo duża osłona", "Powłoka antyrefleksyjna kl.1": "Optyka kl.1", "Powłoka antyrefleksyjna kl.2": "Optyka kl.2", "Powłoka antyrefleksyjna kl.3": "Optyka kl.3", "Siatka maskująca kl.2": "Siatka kl.2", "Siatka maskująca kl.3": "Siatka kl.3", "Ulepszona wentylacja kl.1": "Wentylacja kl.1", "Ulepszona wentylacja kl.2": "Wentylacja kl.2", "Ulepszona wentylacja kl.3": "Wentylacja kl.3", "Dodatkowe ostrogi kl.1": "Ostrogi kl.1", "Dodatkowe ostrogi kl.2": "Ostrogi kl.2", "Dodatkowe ostrogi kl.3": "Ostrogi kl.3", "Ulepszony system naprowadzania kl.1": "Naprowadzanie kl.1", "Ulepszony system naprowadzania kl.2": "Naprowadzanie kl.2", "Ulepszony system naprowadzania kl.3": "Naprowadzanie kl.3", "Cichy układ wydechowy kl.1": "Cichy układ kl.1", "Cichy układ wydechowy kl.2": "Cichy układ kl.2", "Cichy układ wydechowy kl.3": "Cichy układ kl.3", "Turbosprężarka kl.1": "Turbo kl.1", "Turbosprężarka kl.2": "Turbo kl.2", "Turbosprężarka kl.3": "Turbo kl.3", "Ulepszone wzmocnienie kl.1": "Wzmocnienie [HP] kl.1", "Ulepszone wzmocnienie kl.2": "Wzmocnienie [HP] kl.2", "Ulepszone wzmocnienie kl.3": "Wzmocnienie [HP] kl.3", "Automatyczny system gaśniczy": "Automatyczna gaśnica", "Kawa z bułeczkami cynamonowymi": "Kawa z bułeczkami", "Skrzynka Coli": "Szkrynka Coli", "Ciastka i herbata": "Ciastko i herbata"};
+const magId = n => slug(MAG_STARE[n]||n);
+const magNowa = n => Object.keys(MAG_STARE).find(k=>MAG_STARE[k]===n)||n;
+const magQty = (n, def) => { const v=S.mag[magId(n)]; return (v===undefined||v===null)? def : v; };
 const magItems = () => D.mag.map(x=>({n:x[0], p:x[1], q:magQty(x[0], x[2])}));
 const konsItems = () => D.kons.map(x=>({n:x[0], p:x[1], q:magQty(x[0], 0)}));
 const magValue = () => [...magItems(),...konsItems()].reduce((a,i)=>a+i.p*i.q*0.5,0);
@@ -110,7 +114,7 @@ function wotPanel(k){
     const it=magItems(), ko=konsItems();
     const row=i=>`<tr class="${i.q?'':'dim'}"><td>${esc(i.n)}</td><td class="n">${fmt(i.p)}</td><td class="n">${numIn('mq','data-n="'+esc(i.n)+'"',i.q,i.n+' w magazynie')}</td><td class="n">${fmt(i.p*i.q*0.5)}</td></tr>`;
     const v1=it.reduce((a,i)=>a+i.p*i.q*0.5,0), v2=ko.reduce((a,i)=>a+i.p*i.q*0.5,0);
-    return `${top}<div class="split even"><div class="tbl-wrap"><table><thead><tr><th>Wyposażenie</th><th class="n">Cena</th><th class="n">W magazynie</th><th class="n">Wartość</th></tr></thead><tbody>${it.map(row).join('')}</tbody>
+    return `${top}${typeof mzStart==='function'?'<button type="button" class="wz-add mz-open" data-mzopen>Wczytaj ze zrzutu</button>':''}<div class="split even"><div class="tbl-wrap"><table><thead><tr><th>Wyposażenie</th><th class="n">Cena</th><th class="n">W magazynie</th><th class="n">Wartość</th></tr></thead><tbody>${it.map(row).join('')}</tbody>
       <tfoot><tr><td colspan="3">Razem wyposażenie</td><td class="n">${fmt(v1)}</td></tr></tfoot></table></div>
       <div class="tbl-wrap"><table><thead><tr><th>Materiały eksploatacyjne</th><th class="n">Cena</th><th class="n">W magazynie</th><th class="n">Wartość</th></tr></thead><tbody>${ko.map(row).join('')}</tbody>
       <tfoot><tr><td colspan="3">Razem materiały</td><td class="n">${fmt(v2)}</td></tr></tfoot></table></div></div>`;
@@ -298,7 +302,7 @@ function toggleTank(name, on){
   cloud(db=>db.collection('garaz').doc(id).set({g:on, n:String(name)}));
 }
 function setMag(name, q){
-  const id=slug(name); S.mag[id]=q; saveLocal(); refreshWot();
+  const id=magId(name); S.mag[id]=q; saveLocal(); refreshWot();
   cloud(db=>db.collection('mag').doc(id).set({q, n:name}));
 }
 function setTok(k, i, v){
