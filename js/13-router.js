@@ -51,7 +51,6 @@ function render(){
   $('#side').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded','false'); document.body.classList.remove('side-open');
   if(key==='wot') setWotTab(wotTab);
   if(key==='todo') $('#tdSync').textContent=syncText();
-  if(key!=='todo') tdRenaming=false;
   tdDrawerRender();
   if(key==='notatki') ntGrow(); else { ntFlush(); ntSel=''; document.body.classList.remove('nt-full'); }
   if(key!=='silownia' && trM){ trM=null; trRender(); }

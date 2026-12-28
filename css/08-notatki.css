@@ -96,8 +96,6 @@
 .nt-tck.on::before{background:var(--accent);border-color:var(--accent)}
 .nt-tile-foot{margin-top:auto;display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);padding-top:8px;border-top:1px solid var(--line-soft)}
 .nt-tile.pin b::before{content:"";display:inline-block;width:7px;height:7px;background:var(--mark);transform:rotate(45deg);margin-right:8px;vertical-align:2px}
-.nt-grid-sm{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));padding:0}
-.nt-grid-sm .nt-tile{min-height:140px}
 .nt-app.grid{grid-template-columns:232px minmax(0,1fr)}
 .nt-app.grid .nt-epane{display:none}
 .nt-app.grid .nt-lpane{border-right:0}

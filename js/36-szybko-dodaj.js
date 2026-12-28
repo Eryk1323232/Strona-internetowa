@@ -26,18 +26,12 @@ const SD_MIES = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca'
 const sdK = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l');
 const sdISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
-function sdAnaliza(tekst){
-  let s=' '+String(tekst||'').trim()+' ', due='', tm='', kwota=0, typ='wyd';
+/* termin zapisany słowami („jutro 10:00”, „w piątek”, „12.01”, „za 3 dni”) → {s: tekst bez terminu, due, tm}; używa go też To-Do (js/05) */
+function sdTermin(s){
+  let due='', tm='';
   const dzis=new Date(); dzis.setHours(12,0,0,0);
   const plus=n=>{ const d=new Date(dzis); d.setDate(d.getDate()+n); return sdISO(d); };
   const wytnij=(re,fn)=>{ const k=sdK(s), m=re.exec(k); if(!m) return false; const r=fn(m); if(r===false) return false; s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length); return true; };
-  /* sdK nie zmienia długości tekstu (ł→l, ogonki znikają po NFD… więc liczymy na wersji bez znaków łączących) */
-  s=s.normalize('NFC');
-  if(/^\s*\+/.test(s)){ typ='wpl'; s=s.replace(/^\s*\+/,' '); }
-  /* kategoria wpisana wprost: „… #transport” albo samo słowo kategorii — wycinana przed szukaniem kwoty */
-  let katWprost='';
-  const KAT=[...FIN_KAT_WYD, ...FIN_KAT_WPL];
-  s=' '+s.replace(/(^|\s)(#?)([^\s#]+)(?=\s|$)/g, (m,sp,hash,w)=>{ if(katWprost) return m; const hit=KAT.find(x=>sdK(x).replace(/\s+/g,'')===sdK(w)||(hash&&w.length>=3&&sdK(x).startsWith(sdK(w)))); if(hit){ katWprost=hit; return sp; } return m; }).replace(/\s+/g,' ').trim()+' ';
   /* godzina */
   wytnij(/\s(?:o\s+|godz\.?\s*)?([01]?\d|2[0-3]):([0-5]\d)(?=\s)/, m=>{ tm=m[1].padStart(2,'0')+':'+m[2]; }) ||
   wytnij(/\s(?:o\s+|godz\.?\s*)([01]?\d|2[0-3])\.([0-5]\d)(?=\s)/, m=>{ tm=m[1].padStart(2,'0')+':'+m[2]; }) ||
@@ -50,6 +44,19 @@ function sdAnaliza(tekst){
   wytnij(new RegExp('\\s(\\d{1,2})\\s+('+SD_MIES.join('|')+')(?=\\s)'), m=>{ const mo=SD_MIES.indexOf(m[2]); let x=new Date(dzis.getFullYear(),mo,+m[1],12); if(x<plus0()) x=new Date(dzis.getFullYear()+1,mo,+m[1],12); due=sdISO(x); }) ||
   wytnij(new RegExp('\\s(?:w|we|na)?\\s*('+SD_DNI.flat().sort((a,b)=>b.length-a.length).join('|')+')\\.?(?=\\s)'), m=>{ const nr=SD_DNI.findIndex(L=>L.includes(m[1])); let r=(nr-dzis.getDay()+7)%7; if(r===0) r=7; due=plus(r); });
   function plus0(){ const d=new Date(dzis); d.setHours(0,0,0,0); return d; }
+  return {s, due, tm};
+}
+function sdAnaliza(tekst){
+  let s=' '+String(tekst||'').trim()+' ', due='', tm='', kwota=0, typ='wyd';
+  const wytnij=(re,fn)=>{ const k=sdK(s), m=re.exec(k); if(!m) return false; const r=fn(m); if(r===false) return false; s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length); return true; };
+  /* sdK nie zmienia długości tekstu (ł→l, ogonki znikają po NFD… więc liczymy na wersji bez znaków łączących) */
+  s=s.normalize('NFC');
+  if(/^\s*\+/.test(s)){ typ='wpl'; s=s.replace(/^\s*\+/,' '); }
+  /* kategoria wpisana wprost: „… #transport” albo samo słowo kategorii — wycinana przed szukaniem kwoty */
+  let katWprost='';
+  const KAT=[...FIN_KAT_WYD, ...FIN_KAT_WPL];
+  s=' '+s.replace(/(^|\s)(#?)([^\s#]+)(?=\s|$)/g, (m,sp,hash,w)=>{ if(katWprost) return m; const hit=KAT.find(x=>sdK(x).replace(/\s+/g,'')===sdK(w)||(hash&&w.length>=3&&sdK(x).startsWith(sdK(w)))); if(hit){ katWprost=hit; return sp; } return m; }).replace(/\s+/g,' ').trim()+' ';
+  const kiedy=sdTermin(s); s=kiedy.s; due=kiedy.due; tm=kiedy.tm;
   /* kwota: „12 zł”, „12,50zł”, albo sama liczba na początku / końcu */
   wytnij(/\s(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:zl|pln|zeta|zlotych|zlote|zloty)(?=\s)/, m=>{ kwota=+m[1].replace(',','.'); }) ||
   wytnij(/\s(\d{1,6}(?:[.,]\d{1,2})?)\s$/, m=>{ kwota=+m[1].replace(',','.'); }) ||
@@ -91,7 +98,7 @@ function sdDodajWydatek(a){
   return `Dodano ${a.typ==='wpl'?'wpływ':'wydatek'}: ${fmt(a.kwota,Number.isInteger(a.kwota)?0:2)} zł · ${a.kat}${a.opis?' · '+a.opis:''}`;
 }
 function sdDodajZadanie(a, tytul){
-  const td=todayISO(), t=tdNorm(uid('t'),{t:tytul, l:'zadania', due:a.due, tm:a.due?a.tm:'', myDay:(!a.due||a.due===td)&&a.tm?td:(a.due===td?td:''), c:Date.now()});
+  const td=todayISO(), t=tdNorm(uid('t'),{t:tytul, l:tdGdzie(), due:a.due, tm:a.due?a.tm:'', c:Date.now()});
   if(a.tm && !a.due){ t.due=td; t.tm=a.tm; }
   T.tasks=[t,...T.tasks]; saveTodo(); cloud(db=>db.collection('todo').doc(t.id).set(tdDoc(t)));
   if(typeof tdRefresh==='function') tdRefresh();

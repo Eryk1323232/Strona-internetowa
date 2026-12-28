@@ -246,8 +246,8 @@ function arkuszDb(url, klucz){
       cvF=false; const d=s.docs.find(x=>x.id==='dane'); const a=document.activeElement; if(!d || (a&&a.dataset&&a.dataset.cvf)) return ok();
       CV=cvNorm(d.data()); cvSaveLocal(); ok(); }, fail);
     let tdF1=true, tdF2=true;
-    gdb.collection('todoListy').onSnapshot(s=>{ if(tdF1&&s.empty&&wyslijLokalne()&&T.lists.length){ tdF1=false; T.lists.forEach(l=>cloud(db=>db.collection('todoListy').doc(l.id).set({n:l.n,o:l.o}))); return ok(); }
-      tdF1=false; T.lists=s.docs.map(d=>{const v=d.data()||{}; return {id:d.id, n:String(v.n||'Lista'), o:+v.o||0};}); saveTodo(); ok(); }, fail);
+    gdb.collection('todoListy').onSnapshot(s=>{ if(tdF1&&s.empty&&wyslijLokalne()&&T.lists.length){ tdF1=false; T.lists.forEach(l=>cloud(db=>db.collection('todoListy').doc(l.id).set(tdLDoc(l)))); return ok(); }
+      tdF1=false; T.lists=s.docs.map(d=>tdLNorm(d.id,d.data())); saveTodo(); ok(); }, fail);
     gdb.collection('todo').onSnapshot(s=>{ if(tdF2&&s.empty&&wyslijLokalne()&&T.tasks.length){ tdF2=false; T.tasks.forEach(t=>cloud(db=>db.collection('todo').doc(t.id).set(tdDoc(t)))); return ok(); }
       tdF2=false; T.tasks=s.docs.map(d=>tdNorm(d.id,d.data())); saveTodo(); ok(); }, fail);
     if(gdb.start) gdb.start();   /* Arkusz Google: pierwsze pobranie danych */

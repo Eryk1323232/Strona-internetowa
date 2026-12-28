@@ -92,7 +92,7 @@ document.addEventListener('submit', e=>{
   const v=f.t.value.trim(); if(!v) return;
   if(typeof gkCel==='function' && gkCel()==='gk'){ gkDodaj({n:v, d:kalSel, tm:f.tm.value||'', tk:f.tk?f.tk.value:'', przyp:f.przyp?f.przyp.value:''}); f.t.value=''; f.tm.value=''; if(f.tk) f.tk.value=''; kalRefresh(); const i=$('.kal-add input'); i&&i.focus(); return; }
   if(typeof tdNorm!=='function') return;
-  const t=tdNorm(uid('t'),{t:v, l:'zadania', due:kalSel, tm:f.tm.value||'', c:Date.now()});
+  const t=tdNorm(uid('t'),{t:v, l:tdGdzie(), due:kalSel, tm:f.tm.value||'', c:Date.now()});
   T.tasks=[t,...T.tasks]; saveTodo(); cloud(db=>db.collection('todo').doc(t.id).set(tdDoc(t)));
   f.t.value=''; f.tm.value=''; kalRefresh(); const i=$('.kal-add input'); i&&i.focus();
 });

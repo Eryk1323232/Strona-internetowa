@@ -172,7 +172,7 @@ document.addEventListener('submit', e=>{
   const f=e.target; if(!f.matches('form.hk-add')) return; e.preventDefault();
   const v=f.t.value.trim(); if(!v) return;
   if(gkCel()==='gk') gkDodaj({n:v, d:hkSel, tm:f.tm.value||'', przyp:store.get('gkPrzyp','')});
-  else if(typeof tdNorm==='function'){ const t=tdNorm(uid('t'),{t:v, l:'zadania', due:hkSel, tm:f.tm.value||'', c:Date.now()}); T.tasks=[t,...T.tasks]; saveTodo(); cloud(db=>db.collection('todo').doc(t.id).set(tdDoc(t))); }
+  else if(typeof tdNorm==='function'){ const t=tdNorm(uid('t'),{t:v, l:tdGdzie(), due:hkSel, tm:f.tm.value||'', c:Date.now()}); T.tasks=[t,...T.tasks]; saveTodo(); cloud(db=>db.collection('todo').doc(t.id).set(tdDoc(t))); }
   f.t.value=''; f.tm.value=''; homeRefresh(); const i=document.querySelector('form.hk-add input[name=t]'); i&&i.focus();
 });
 document.addEventListener('change', e=>{ if(e.target.matches('select.gk-przyp')) store.set('gkPrzyp', e.target.value); });

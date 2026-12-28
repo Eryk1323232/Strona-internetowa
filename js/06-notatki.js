@@ -353,14 +353,8 @@ function ntRefresh(force){
     }
     ntStatus();
   }
-  const rn=$('#ntRecent'); if(rn) rn.innerHTML=ntRecentHtml();
 }
 function ntGrow(){ /* zostawione dla routera: po wejściu na stronę nic nie trzeba przeliczać */ }
-function ntRecentHtml(){
-  const L=ntAlive().filter(n=>!n.arch).sort((a,b)=>(b.pin-a.pin)||(b.u-a.u)).slice(0,4);
-  if(!L.length) return `<div class="td-today empty"><p>Brak notatek.</p><button type="button" class="td-btn" data-act="ntnewgo">+ Nowa notatka</button></div>`;
-  return `<div class="nt-grid nt-grid-sm">${L.map(ntTile).join('').replace(/data-ntid=/g,'data-ntgo=')}</div>`;
-}
 function pNotes(){ return `<h1>Notat<span class="acc">ki</span></h1><div id="notesApp">${ntAppHtml()}</div>`; }
 
 /* ——— edytor: polecenia ——— */
@@ -457,8 +451,7 @@ function ntOpen(id){ ntFlush(); ntSel=id; ntMenu=''; ntRefresh(true); if(!ntWide
 
 /* ——— zdarzenia ——— */
 document.addEventListener('click', e=>{
-  const go=e.target.closest('[data-ntgo]'); if(go){ ntSel=go.dataset.ntgo; location.hash='#notatki'; return; }
-  if(!e.target.closest('#notesApp')){ if(e.target.closest('[data-act="ntnewgo"]')){ location.hash='#notatki'; ntNew(); } return; }
+  if(!e.target.closest('#notesApp')) return;
   /* checklista: klik w kwadracik po lewej */
   const li=e.target.closest('#ntRich ul.nt-ck > li');
   if(li && !$('.nt-ed.ro')){ const rc=li.getBoundingClientRect(); if(e.clientX-rc.left < 30){ e.preventDefault(); li.classList.toggle('done'); ntSave(); ntStatus(); return; } }

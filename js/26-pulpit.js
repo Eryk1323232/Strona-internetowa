@@ -2,7 +2,7 @@
    PULPIT — strona główna: konkretne rzeczy na dziś z całej strony
    ════════════════════════════════════════════════════════════════════════
    homeDash() wstawia pStart (js/03). Karty:
-     • Na dziś      — zadania z „Mojego dnia” i z terminem dziś/zaległym (odhaczanie, szybkie dodanie)
+     • Na dziś      — zadania z terminem dziś/zaległym (odhaczanie, szybkie dodanie)
      • Trening      — trening w trakcie albo następny dzień planu (przycisk start otwiera okienko treningu)
      • Najbliższe   — 14 dni z kalendarza (zadania, płatności, subskrypcje, Google) → #kalendarz
      • Kalendarz    — mini-miesiąc + wybrany dzień + dodawanie do Google Kalendarza (hdKalendarz, js/53)
@@ -13,8 +13,8 @@ const hdDni = d => { const x=Math.round((new Date(d+'T12:00')-new Date(todayISO(
 
 function hdTodo(){
   if(typeof T!=='object') return '';
-  const td=todayISO(), L=T.tasks.filter(t=>!t.done && (t.myDay===td || (t.due && t.due<=td))).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.tm||'99').localeCompare(b.tm||'99')||b.c-a.c);
-  const zr=T.tasks.filter(t=>t.done && (t.myDay===td || t.due===td)).length;
+  const td=todayISO(), L=T.tasks.filter(t=>!t.done && t.due && t.due<=td).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.tm||'99').localeCompare(b.tm||'99')||b.c-a.c);
+  const zr=T.tasks.filter(t=>t.done && t.due===td).length;
   return `<article class="widget hd-card hd-todo"><div class="w-head"><span class="label">Na dziś</span><a class="w-sub hd-go" href="#todo">To-Do →</a></div>
     <div class="hd-big"><b>${L.length}</b><span>${L.length?hdIle(L.length,'zadanie do zrobienia','zadania do zrobienia','zadań do zrobienia'):'wszystko zrobione'}${zr?` · ${zr} ${hdIle(zr,'zrobione','zrobione','zrobionych')}`:''}</span></div>
     ${L.length?`<ul class="hd-list">${L.slice(0,6).map(t=>`<li><button type="button" class="td-chk sm" data-hdtodo="${esc(t.id)}" aria-pressed="false" aria-label="Zrobione"></button>${t.tm&&t.due===td?`<span class="hd-tm">${t.tm}</span>`:''}<span class="hd-t">${esc(t.t)}</span>${t.due&&t.due<td?`<span class="hd-late">${hdDni(t.due)}</span>`:t.imp?'<span class="hd-imp">★</span>':''}</li>`).join('')}${L.length>6?`<li class="hd-more"><a href="#todo">+${L.length-6} więcej</a></li>`:''}</ul>`:''}
@@ -61,7 +61,7 @@ document.addEventListener('click', e=>{
 document.addEventListener('submit', e=>{
   const f=e.target; if(!f.matches('form.hd-add')) return; e.preventDefault();
   const v=f.t.value.trim(); if(!v || typeof tdNorm!=='function') return;
-  const t=tdNorm(uid('t'),{t:v, l:'zadania', myDay:todayISO(), c:Date.now()});
+  const t=tdNorm(uid('t'),{t:v, l:tdGdzie(), due:todayISO(), c:Date.now()});
   T.tasks=[t,...T.tasks]; saveTodo(); cloud(db=>db.collection('todo').doc(t.id).set(tdDoc(t)));
   homeRefresh(); const i=$('form.hd-add input'); i&&i.focus();
 });
