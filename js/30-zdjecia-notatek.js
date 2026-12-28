@@ -65,13 +65,19 @@ async function ntZdjWstaw(file){
   if(!/^image\//.test(file.type||'')) return ntzMsg('To nie jest zdjęcie');
   ntzMsg('Dodaję zdjęcie…');
   let blob; try{ blob=await ntzZmniejsz(file); }catch(e){ return ntzMsg(e.message); }
-  const zid=uid('zd'); await ntzPut(zid, blob); NTZ_URL[zid]=URL.createObjectURL(blob);
   if(document.activeElement!==r){ r.focus(); if(ntLastRange){ const s=getSelection(); s.removeAllRanges(); s.addRange(ntLastRange); } }
-  document.execCommand('insertHTML', false, `<div><img class="nt-img" data-zid="${zid}" src="${NTZ_URL[zid]}" alt=""></div><div><br></div>`);
+  await ntzWstawPlik(blob, uid('zd'), '', 'Zdjęcie');
+}
+/* gotowy plik → notatka (w miejscu kursora) i kolejka wysyłki; używa go też szkicownik (js/63), za obrazkiem może być dodatkowy tekst */
+async function ntzWstawPlik(blob, zid, dalej, co){
+  const zak=getSelection().rangeCount?getSelection().getRangeAt(0).cloneRange():null;
+  await ntzPut(zid, blob); NTZ_URL[zid]=URL.createObjectURL(blob);
+  if(zak){ const s=getSelection(); s.removeAllRanges(); s.addRange(zak); }
+  document.execCommand('insertHTML', false, `<div><img class="nt-img" data-zid="${zid}" src="${NTZ_URL[zid]}" alt=""></div>${dalej}<div><br></div>`);
   ntSave();
   ntzKolejka.push(zid); ntzZapiszKolejke();
-  if(!skPolaczenie()) ntzMsg('Zdjęcie zapisane tylko na tym urządzeniu — podłącz Arkusz w Ustawieniach, aby było wszędzie');
-  else { await ntzWyslijKolejke(); if(!ntzKolejka.includes(zid)) ntzMsg('Zdjęcie zapisane na Dysku'); }
+  if(!skPolaczenie()) ntzMsg(co+' — zapisane tylko na tym urządzeniu. Podłącz Arkusz w Ustawieniach, aby było wszędzie');
+  else { await ntzWyslijKolejke(); if(!ntzKolejka.includes(zid)) ntzMsg(co+' — zapisane na Dysku'); }
 }
 function ntZdjWybierz(){
   const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.multiple=true;
@@ -110,7 +116,7 @@ document.addEventListener('drop', e=>{ const r=e.target.closest&&e.target.closes
   f.reduce((p,x)=>p.then(()=>ntZdjWstaw(x)), Promise.resolve()); });
 
 /* dwuklik / dłuższe kliknięcie na zdjęcie → podgląd na cały ekran */
-document.addEventListener('dblclick', e=>{ const im=e.target.closest&&e.target.closest('img.nt-img[src]'); if(!im) return; ntzPodglad(im.src); });
+document.addEventListener('dblclick', e=>{ const im=e.target.closest&&e.target.closest('img.nt-img[src]'); if(!im||(im.dataset.zid.startsWith('ry')&&im.closest('#ntRich'))) return; ntzPodglad(im.src); });
 document.addEventListener('click', e=>{ const im=e.target.closest&&e.target.closest('.mx-gal img.nt-img[src]'); if(im) ntzPodglad(im.src); });
 function ntzPodglad(src){
   const d=document.createElement('div'); d.className='ntz-lb'; d.innerHTML=`<img src="${src}" alt=""><button type="button" aria-label="Zamknij">✕</button>`;

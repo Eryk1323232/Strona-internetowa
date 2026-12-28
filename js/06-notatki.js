@@ -267,7 +267,7 @@ function ntToolbarHtml(){
     <label class="nt-style" title="Styl akapitu"><select id="ntStyle" aria-label="Styl akapitu"><option value="h1">Tytuł</option><option value="h2">Nagłówek</option><option value="h3">Podnagłówek</option><option value="div" selected>Tekst</option><option value="pre">Monospace</option></select></label>
     <label class="nt-style nt-size" title="Rozmiar czcionki (pt, jak w Wordzie)"><select id="ntSize" aria-label="Rozmiar czcionki"><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12" selected>12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option><option value="28">28</option><option value="36">36</option><option value="48">48</option><option value="72">72</option></select></label>
     <span class="nt-tb-sep"></span>
-    ${b('img',NT_I.img,'Wstaw zdjęcie (można też wkleić Ctrl+V lub przeciągnąć)')}${b('draw',NT_I.draw,'Rysunek (z inteligentnymi kształtami)')}${b('pages',NT_I.pages,'Pokaż koniec stron A4 (jak w wydruku PDF)','nt-tb-pages')}
+    ${b('img',NT_I.img,'Wstaw zdjęcie (można też wkleić Ctrl+V lub przeciągnąć)')}${b('draw',NT_I.draw,'Rysuj: pismo, szkice, kształty, wymiary')}${b('pages',NT_I.pages,'Pokaż koniec stron A4 (jak w wydruku PDF)','nt-tb-pages')}
     <span class="nt-tb-sep"></span>
     ${b('bold','<b>B</b>','Pogrubienie (Ctrl+B)')}${b('italic','<i>I</i>','Kursywa (Ctrl+I)')}${b('underline','<u>U</u>','Podkreślenie (Ctrl+U)')}${b('strikeThrough','<s>S</s>','Przekreślenie (Ctrl+Shift+S)')}${b('hl',NT_I.hl,'Zakreślacz','nt-tb-hl')}${b('paleta',NT_I.kol,'Kolor tekstu i zakreślenia')}${b('subscript','<span>x<sub>2</sub></span>','Indeks dolny','nt-tb-ix')}${b('superscript','<span>x<sup>2</sup></span>','Indeks górny','nt-tb-ix')}
     <span class="nt-tb-sep"></span>
@@ -584,5 +584,5 @@ window.addEventListener('beforeunload', ntFlush);
 function ntPelny(wl){ const on=wl===undefined?!document.body.classList.contains('nt-full'):wl; document.body.classList.toggle('nt-full', on);
   const b=document.querySelector('.nt-fullb'); if(b){ b.innerHTML=on?NT_I.fullx:NT_I.full; b.setAttribute('aria-pressed',on); }
   const r=ntRich(); if(on&&r&&document.activeElement!==r) r.focus(); }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.body.classList.contains('nt-full') && !document.querySelector('.tr-modal,.rys-modal')){ e.preventDefault(); ntPelny(false); } });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.body.classList.contains('nt-full') && !document.querySelector('.tr-modal,#rysModal')){ e.preventDefault(); ntPelny(false); } });
 document.addEventListener('click', e=>{ if(e.target.closest&&e.target.closest('[data-act="ntback"]')) ntPelny(false); }, true);

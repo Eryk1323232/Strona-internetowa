@@ -1,4 +1,4 @@
-/* ════════ Notatki „Word” + rysunek (js/48-notatki-word.js) ════════ */
+/* ════════ Notatki „Word” (js/48-notatki-word.js) ════════ */
 @media (min-width:901px){ .nt-tb{flex-wrap:wrap;overflow:visible;row-gap:3px} }
 .nt-size select{width:58px}
 .nt-tb-ix{font-size:13px!important} .nt-tb-ix sub,.nt-tb-ix sup{font-size:9px}
@@ -21,22 +21,6 @@
 .nt-rich ol.nt-num li{counter-increment:ntn}
 .nt-rich ol.nt-num li::before{content:counters(ntn,".") ". ";color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
 .nt-rich sub,.nt-rich sup{font-size:.72em}
-/* rysunek */
-.rys-panel{width:min(1080px,100%)}
-.rys-pasek{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:4px 0 10px}
-.rys-g{display:flex;align-items:center;gap:4px}
-.rys-pr{margin-left:auto}
-.rys-b{height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface,#fff);color:var(--ink);font:600 12.5px var(--f-body);cursor:pointer}
-.rys-b[aria-pressed="true"]{background:var(--ink);color:var(--bg,#fff);border-color:var(--ink)}
-.rys-b:disabled{opacity:.4;cursor:default}
-.rys-kol{width:26px;height:26px;border-radius:50%;border:2px solid var(--surface,#fff);background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
-.rys-kol[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent)}
-.rys-gr span,.rys-sm span{font-size:12.5px;color:var(--muted);font-weight:600}
-.rys-gr input{width:90px}
-.rys-sm{cursor:pointer;gap:6px}
-.rys-cv{display:block;width:100%;aspect-ratio:1000/620;max-height:62vh;background:#fff;border:1px solid var(--line);border-radius:14px;touch-action:none;cursor:crosshair}
-.rys-pom{font-size:12.5px;color:var(--muted);margin:10px 2px 0;min-height:1.4em}
-.rys-dol{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 
 /* „Strona obok” (przycisk w pasku): notatka podzielona pionową kreską na pół — obie połowy na całą wysokość, każda pisze się osobno;
    w wydruku (ntPrintHtml) to kolejne strony jedna po drugiej */
