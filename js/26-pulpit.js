@@ -61,7 +61,7 @@ document.addEventListener('click', e=>{
 document.addEventListener('submit', e=>{
   const f=e.target; if(!f.matches('form.hd-add')) return; e.preventDefault();
   const v=f.t.value.trim(); if(!v || typeof tdNorm!=='function') return;
-  const t=tdNorm(uid('t'),{t:v, l:tdGdzie(), due:todayISO(), c:Date.now()});
+  const k=tdCzytaj(v), t=tdNorm(uid('t'),{...k, l:tdGdzie(), due:k.due||todayISO(), c:Date.now()});
   T.tasks=[t,...T.tasks]; saveTodo(); cloud(db=>db.collection('todo').doc(t.id).set(tdDoc(t)));
   homeRefresh(); const i=$('form.hd-add input'); i&&i.focus();
 });

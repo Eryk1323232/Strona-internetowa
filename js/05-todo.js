@@ -6,6 +6,7 @@
    Zadanie bez istniejącej listy (l nieznane) → zakładka „Bez listy”; widać ją tylko wtedy, gdy coś w niej jest.
    Zadania dodawane z innych miejsc (szukajka, kalendarz, strona główna) idą do pierwszej listy: tdGdzie().
    Pole dodawania rozumie termin i ważność: „projekt jutro 10:00 !” (tdCzytaj → sdTermin z js/36).
+   Termin: due (dzień) + tm (godzina); tm '' = cały dzień. Okienko terminu pod polem dodawania: tdTer {due, tm} (null = bierz z tekstu).
    Kolejność własna: pole p (mniejsze = wyżej), bez p liczy się data dodania (nowe na górze).
    tdApp() – cała strona · tdDrawerHtml() – szczegóły zadania · tdLe* – okienko listy · akcje: atrybut data-td.
    Na górze: isoOf(), todayISO(), isoAdd(), uid() – używane też w innych modułach.
@@ -54,7 +55,7 @@ const tdLDoc = l => ({n:l.n, o:l.o, k:l.k, e:l.e});
 let T = {lists:[], tasks:[]};
 try{ const c=JSON.parse(store.get('todoState','null')); if(c && Array.isArray(c.tasks)) T={lists:(Array.isArray(c.lists)?c.lists:[]).map(l=>tdLNorm(l.id,l)), tasks:c.tasks.map(t=>tdNorm(t.id,t))}; }catch(e){}
 const saveTodo = () => store.set('todoState', JSON.stringify(T));
-let tdView = store.get('tdView',''), tdSel = null, tdNoteTimer = null, tdNowe = '', tdBezTerminu = false;
+let tdView = store.get('tdView',''), tdSel = null, tdNoteTimer = null, tdNowe = '', tdBezTerminu = false, tdTer = null, tdTerO = false;
 let tdShowDone = store.get('tdDone','0')==='1', tdSort = store.get('tdUklad','due');   /* 'due' — wg terminu, 'wl' — własna kolejność */
 
 const TD_BEZ = {id:'zadania', n:'Bez listy', o:1e9, k:-1, e:'bez'};
@@ -81,6 +82,9 @@ function tdNext(iso, rep){
   return iso;
 }
 
+/* najbliższa pełna godzina — podpowiedź po wyłączeniu „Cały dzień” */
+const tdGodz = () => p2(Math.min(23,new Date().getHours()+1))+':00';
+const tdKiedy = (due,tm) => dueLabel(due)+(tm?', '+tm:', cały dzień');
 /* „projekt z dróg jutro 10:00 !” → {t, due, tm, imp} */
 function tdCzytaj(txt){
   let s=' '+String(txt||'').trim()+' ', imp=false;
@@ -160,7 +164,7 @@ function tdDelList(id){
 const tdKolej = {due:(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.tm||'99').localeCompare(b.tm||'99')||(b.imp-a.imp)||tdP(a)-tdP(b), wl:(a,b)=>tdP(a)-tdP(b)};
 function tdRow(t){
   const td=todayISO(), m=[];
-  if(t.due) m.push(`<span class="${t.done?'':t.due<td?'late':t.due===td?'now':''}">${tdSvg(TD_I.kal)}${esc(dueLabel(t.due))}${t.tm?', '+t.tm:''}</span>`);
+  if(t.due) m.push(`<span class="${t.done?'':t.due<td||(t.due===td&&t.tm&&t.tm<p2(new Date().getHours())+':'+p2(new Date().getMinutes()))?'late':t.due===td?'now':''}">${tdSvg(TD_I.kal)}${esc(dueLabel(t.due))}${t.tm?', '+t.tm:''}</span>`);
   if(t.rep) m.push(`<span title="Powtarza się">${tdSvg(TD_I.petla)}${esc((REPS.find(r=>r[0]===t.rep)||['',''])[1].toLowerCase())}</span>`);
   if(t.steps.length) m.push(`<span>${tdSvg(TD_I.kroki)}${t.steps.filter(s=>s.d).length}/${t.steps.length}</span>`);
   if(t.note.trim()) m.push(`<span>${tdSvg(TD_I.notatka)}notatka</span>`);
@@ -196,19 +200,24 @@ function tdApp(){
         ${L.k<0?'':`<button type="button" class="td-ib" data-td="edlista" aria-label="Edytuj listę" title="Nazwa, kolor, ikona">${tdSvg(TD_I.olowek)}</button>`}</div></div>
     ${L.k<0&&T.lists.length?`<div class="td-bez"><span>Te zadania nie mają swojej listy. Przenieś wszystkie do:</span>${tdLists().map(l=>`<button type="button" style="--lk:${tdKolor(l)}" data-td="przenies" data-l="${esc(l.id)}">${esc(l.n)}</button>`).join('')}</div>`:''}
     <form class="td-dodaj"><span class="td-dp" aria-hidden="true">${tdSvg(TD_I.plus)}</span><input name="t" placeholder="Dodaj zadanie, np. „projekt jutro 10:00 !”" aria-label="Nowe zadanie" autocomplete="off" maxlength="200">
-      <span class="td-dkal"><button type="button" class="td-ib" data-td="kal" aria-label="Wybierz termin" title="Wybierz termin">${tdSvg(TD_I.kal)}</button><input type="date" name="due" tabindex="-1" aria-hidden="true"></span>
+      <button type="button" class="td-ib" data-td="kal" aria-label="Wybierz termin" title="Wybierz termin" aria-expanded="${tdTerO}">${tdSvg(TD_I.kal)}</button>
       <button type="submit">Dodaj</button></form>
+    ${tdTerO&&tdTer?tdTerHtml():''}
     <div class="td-podg" aria-live="polite"></div>
     <div class="td-lista">${body}</div>
     ${done.length?`<div class="td-zrob"><button type="button" class="td-zt" data-td="zrobione" aria-expanded="${tdShowDone}">${tdSvg(TD_I.strzalka)}Zrobione <span>${done.length}</span></button>${tdShowDone?`<button type="button" class="td-lnk" data-td="czysc">Wyczyść zrobione</button>`:''}</div>${tdShowDone?`<div class="td-lista">${done.map(tdRow).join('')}</div>`:''}`:''}
   </section>`;
 }
+/* okienko terminu pod polem dodawania */
+function tdTerHtml(){ const td=todayISO(), {due,tm}=tdTer;
+  return `<div class="td-ter"><div class="tdd-chipy">${[[0,'Dziś'],[1,'Jutro'],[7,'Za tydzień']].map(([n,l])=>`<button type="button" class="tdd-chip" data-td="terd" data-v="${n}" aria-pressed="${due===isoAdd(td,n)}">${l}</button>`).join('')}<input type="date" class="tdd-pole" data-tdt="due" value="${esc(due)}" aria-label="Data"></div>
+    <div class="tdd-chipy"><label class="td-cd"><input type="checkbox" class="sq" data-tdt="cd"${tm?'':' checked'}> Cały dzień</label>${tm?`<input type="time" class="tdd-pole" data-tdt="tm" value="${esc(tm)}" aria-label="Godzina">`:''}</div></div>`; }
 /* podgląd tego, co strona zrozumiała z wpisanego tekstu */
 function tdPodglad(){
   const f=$('.td-dodaj'), b=$('.td-podg'); if(!f||!b) return;
   const v=f.t.value.trim(); if(!v) tdBezTerminu=false;
-  const c=tdCzytaj(v), due=f.due.value||c.due, H=[];
-  if(due) H.push(`<span>${tdSvg(TD_I.kal)}${esc(dueLabel(due))}${c.tm?', '+c.tm:''}<button type="button" data-td="nietermin" aria-label="To nie termin">✕</button></span>`);
+  const c=tdCzytaj(v), {due,tm}=tdTer||c, H=[];
+  if(due) H.push(`<span>${tdSvg(TD_I.kal)}${esc(tdKiedy(due,tm))}<button type="button" data-td="nietermin" aria-label="Usuń termin">✕</button></span>`);
   if(c.imp) H.push(`<span class="imp">${tdSvg(TD_I.gwiazda)}ważne</span>`);
   b.innerHTML=H.join('');
 }
@@ -224,9 +233,10 @@ function tdDrawerHtml(t){
   <textarea class="tdd-title" rows="1" aria-label="Tytuł zadania" maxlength="200">${esc(t.t)}</textarea>
   <div class="tdd-sec"><h3>Kroki ${t.steps.length?`<span>${z}/${t.steps.length}</span>`:''}</h3>${t.steps.length?`<div class="tdd-pas"><i style="width:${z/t.steps.length*100}%"></i></div>`:''}
     ${steps}<form class="tdd-addstep"><span aria-hidden="true">${tdSvg(TD_I.plus)}</span><input class="tdd-in" name="s" placeholder="${t.steps.length?'Następny krok':'Podziel zadanie na kroki'}" aria-label="Nowy krok" autocomplete="off" maxlength="200"></form></div>
-  <div class="tdd-sec"><h3>Termin ${t.due?`<span>${esc(dueLabel(t.due))}${t.tm?', '+t.tm:''}</span>`:''}</h3>
+  <div class="tdd-sec"><h3>Termin ${t.due?`<span>${esc(tdKiedy(t.due,t.tm))}</span>`:''}</h3>
     <div class="tdd-chipy">${chip(0,'Dziś')}${chip(1,'Jutro')}${chip(7,'Za tydzień')}${t.due?'<button type="button" class="tdd-chip" data-td="nodue">Usuń termin</button>':''}</div>
-    <div class="tdd-dwa"><input type="date" class="tdd-pole tdd-due" value="${esc(t.due)}" aria-label="Data"><input type="time" class="tdd-pole tdd-tm" value="${esc(t.tm)}" aria-label="Godzina (opcjonalnie)"${t.due?'':' disabled'}></div>
+    <input type="date" class="tdd-pole tdd-due" value="${esc(t.due)}" aria-label="Data">
+    ${t.due?`<div class="tdd-godz"><label class="td-cd"><input type="checkbox" class="sq tdd-cd"${t.tm?'':' checked'}> Cały dzień</label>${t.tm?`<input type="time" class="tdd-pole tdd-tm" value="${esc(t.tm)}" aria-label="Godzina">`:''}</div>`:''}
     <select class="tdd-pole tdd-rep" aria-label="Powtarzanie">${REPS.map(r=>`<option value="${r[0]}"${r[0]===t.rep?' selected':''}>${r[1]}</option>`).join('')}</select></div>
   ${T.lists.length?`<div class="tdd-sec"><h3>Lista</h3><div class="tdd-chipy">${tdLists().map(l=>`<button type="button" class="tdd-chip li" style="--lk:${tdKolor(l)}" data-td="dolisty" data-l="${esc(l.id)}" aria-pressed="${l.id===t.l}">${tdSvg(TD_IK[l.e])}${esc(l.n)}</button>`).join('')}</div></div>`:''}
   <div class="tdd-sec"><h3>Notatka</h3><textarea class="tdd-note" placeholder="Szczegóły, linki, numery sal…" aria-label="Notatka">${esc(t.note)}</textarea></div>
@@ -241,7 +251,7 @@ function tdDrawerRender(force){
   if(!dr){ sc=document.createElement('div'); sc.id='tdScrim'; sc.className='td-scrim'; document.body.appendChild(sc);
     dr=document.createElement('aside'); dr.id='tdDrawer'; dr.className='td-drawer'; dr.setAttribute('aria-label','Szczegóły zadania'); document.body.appendChild(dr); fresh=true; }
   const a=document.activeElement;
-  if(!force && !fresh && dr.dataset.id===t.id && a && dr.contains(a) && a.matches('input:not([type=date]),textarea')) return;
+  if(!force && !fresh && dr.dataset.id===t.id && a && dr.contains(a) && a.matches('input:not([type=date]):not([type=checkbox]),textarea')) return;
   const st=dr.scrollTop, l=T.lists.find(x=>x.id===t.l)||TD_BEZ; dr.dataset.id=t.id; dr.style.setProperty('--lk',tdKolor(l)); dr.innerHTML=tdDrawerHtml(t); dr.scrollTop=fresh?0:st; tdWys(dr.querySelector('.tdd-title'));
 }
 function tdClose(){ const a=document.activeElement; if(a&&a.closest&&a.closest('#tdDrawer')) a.blur(); tdSel=null; tdRefresh(); }
@@ -266,9 +276,9 @@ function tdLeZamknij(){ tdLe=null; tdLeRender(); }
 function tdRefresh(){
   const app=$('#todoApp');
   if(app){
-    const f=$('.td-dodaj'), a=document.activeElement, w=f?{t:f.t.value, due:f.due.value, foc:a===f.t}:null, tx=$('.td-tabs')?$('.td-tabs').scrollLeft:0;
+    const f=$('.td-dodaj'), a=document.activeElement, w=f?{t:f.t.value, foc:a===f.t}:null, tx=$('.td-tabs')?$('.td-tabs').scrollLeft:0;
     app.innerHTML=tdApp();
-    const g=$('.td-dodaj'); if(w&&g){ g.t.value=w.t; g.due.value=w.due; tdPodglad(); if(w.foc) g.t.focus(); }
+    const g=$('.td-dodaj'); if(w&&g){ g.t.value=w.t; tdPodglad(); if(w.foc) g.t.focus(); }
     if($('.td-tabs')) $('.td-tabs').scrollLeft=tx;
     if($('#tdSync')) $('#tdSync').textContent=syncText();
   }
@@ -295,8 +305,9 @@ document.addEventListener('click', e=>{
       const l=tdLe.id; tdLeZamknij(); tdDelList(l); break; }
     case 'uklad': tdSort=b.dataset.v; store.set('tdUklad',tdSort); tdRefresh(); break;
     case 'przenies': { const c=b.dataset.l, L=tdZ('zadania'); tdView=c; store.set('tdView',c); T.tasks=T.tasks.map(x=>L.includes(x)?{...x,l:c}:x); saveTodo(); tdRefresh(); L.forEach(x=>cloud(db=>db.collection('todo').doc(x.id).update({l:c}))); break; }
-    case 'kal': { const k=$('.td-dodaj').due; try{ k.showPicker(); }catch(err){ k.focus(); k.click(); } break; }
-    case 'nietermin': { const f=$('.td-dodaj'); if(f.due.value) f.due.value=''; else tdBezTerminu=true; tdPodglad(); f.t.focus(); break; }
+    case 'kal': { tdTerO=!tdTerO; if(tdTerO&&!tdTer){ const c=tdCzytaj($('.td-dodaj').t.value); tdTer={due:c.due||todayISO(), tm:c.tm}; } tdRefresh(); break; }
+    case 'terd': tdTer={...tdTer, due:isoAdd(todayISO(),+b.dataset.v)}; tdRefresh(); break;
+    case 'nietermin': { if(tdTer){ tdTer=null; tdTerO=false; } tdBezTerminu=true; tdRefresh(); $('.td-dodaj').t.focus(); break; }
     case 'zrobione': tdShowDone=!tdShowDone; store.set('tdDone',tdShowDone?'1':'0'); tdRefresh(); break;
     case 'czysc': { const L=tdZ(tdLista().id).filter(x=>x.done).map(x=>x.id); tdUsun(L,`Usunięto ${L.length} ${tdIle(L.length,'zrobione zadanie','zrobione zadania','zrobionych zadań')}`); break; }
     case 'cofnij': { const f=tdCofnij; tdCofnij=null; clearTimeout(tdDymT); $('#tdDymek').remove(); f&&f(); break; }
@@ -314,22 +325,26 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('submit', e=>{
   const f=e.target;
-  if(f.matches('.td-dodaj')){ e.preventDefault(); const c=tdCzytaj(f.t.value), L=tdLista(); if(!c.t||!L) return; if(f.due.value) c.due=f.due.value;
-    f.t.value=''; f.due.value=''; tdBezTerminu=false; tdPodglad(); f.t.focus(); return tdAdd(c, L.id); }
+  if(f.matches('.td-dodaj')){ e.preventDefault(); const c=tdCzytaj(f.t.value), L=tdLista(); if(!c.t||!L) return; if(tdTer) Object.assign(c,tdTer);
+    f.t.value=''; tdBezTerminu=false; tdTer=null; tdTerO=false; f.t.focus(); return tdAdd(c, L.id); }
   if(f.matches('.td-le')){ e.preventDefault(); const n=f.n.value.trim(); if(!n) return f.n.focus(); const l={...tdLe,n}; tdLeZamknij(); if(l.id) tdListaZapisz(l); else tdNowaLista(n,l.k,l.e); return; }
   if(f.matches('.tdd-addstep')){ e.preventDefault(); const v=f.s.value.trim(), t=T.tasks.find(x=>x.id===tdSel); if(!v||!t) return;
     f.s.value=''; f.s.blur(); tdSet(t.id,{steps:[...t.steps,{t:v,d:false}]}); const ni=$('.tdd-addstep input'); ni&&ni.focus(); }
 });
 document.addEventListener('change', e=>{
   const el=e.target;
-  if(el.matches('.td-dodaj [name=due]')){ tdPodglad(); $('.td-dodaj').t.focus(); return; }
+  if(el.dataset.tdt){ const k=el.dataset.tdt; if(!tdTer) return;
+    if(k==='cd') tdTer={...tdTer, tm:el.checked?'':tdGodz()}; else if(el.value) tdTer={...tdTer,[k]:el.value}; else if(k==='tm') tdTer={...tdTer,tm:''};
+    if(k==='tm'&&el.value) return tdPodglad();   /* w trakcie wpisywania godziny pole musi zostać */
+    tdRefresh(); if(k==='cd'&&tdTer.tm) $('[data-tdt="tm"]').focus(); return; }
   const dr=el.closest('#tdDrawer'); if(!dr) return;
   const id=dr.dataset.id, t=T.tasks.find(x=>x.id===id); if(!t) return;
   if(el.matches('.tdd-title')){ const v=el.value.replace(/\s+/g,' ').trim(); if(v&&v!==t.t) tdSet(id,{t:v}); else el.value=t.t; return; }
   if(el.matches('.tdd-stepin')){ const i=+el.dataset.i, v=el.value.trim();
     tdSet(id,{steps:v?t.steps.map((s,j)=>j===i?{...s,t:v}:s):t.steps.filter((s,j)=>j!==i)}); return; }
   if(el.matches('.tdd-due')) return tdSet(id,{due:el.value||'', ...(el.value?{}:{rep:'',tm:''})});
-  if(el.matches('.tdd-tm')) return tdSet(id,{tm:el.value||''});
+  if(el.matches('.tdd-cd')){ tdSet(id,{tm:el.checked?'':tdGodz()}); const g=$('.tdd-tm'); g&&g.focus(); return; }
+  if(el.matches('.tdd-tm')){ tdSet(id,{tm:el.value||''}); const h=el.closest('.tdd-sec').querySelector('h3 span'); if(h) h.textContent=tdKiedy(t.due,el.value); return; }
   if(el.matches('.tdd-rep')) return tdSet(id,{rep:el.value});
   if(el.matches('.tdd-note')){ clearTimeout(tdNoteTimer); if(el.value!==t.note) tdSet(id,{note:el.value}); }
 });
