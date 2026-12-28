@@ -175,7 +175,8 @@ function arkuszDb(url, klucz){
        Stara ręczna lista (kolekcja 'wotGaraz') zostaje w Arkuszu, ale nie jest już wczytywana. */
     gdb.collection('Garaż').onSnapshot(s=>{ gaZChmury(s.docs); ok(); }, fail);
     gdb.collection('Garaż_status').onSnapshot(s=>{ gaStZChmury(s.docs); ok(); }, fail);
-    let moeRF=true;   /* lista czołgów do zmarkowania (js/59-wot-moe.js) */
+    let moeRF=true, pkRF=true;   /* lista czołgów do zmarkowania (js/59-wot-moe.js) */
+    gdb.collection('wotWydatki').onSnapshot(s=>{ if(pkRF&&s.empty&&wyslijLokalne()&&PK_L.length){ pkRF=false; PK_L.forEach(pkZapisz); return ok(); } pkRF=false; pkZChmury(s.docs); ok(); }, fail);
     gdb.collection('wotMoe').onSnapshot(s=>{ if(moeRF&&s.empty&&wyslijLokalne()&&MOE_L.length){ moeRF=false; MOE_L.forEach(moeZapisz); return ok(); } moeRF=false; moeZChmury(s.docs); ok(); }, fail);
     let grRF=true;   /* czołgi dodane ręcznie na stronie (js/42-wot-garaz.js) */
     gdb.collection('wotGarazReczne').onSnapshot(s=>{ if(grRF&&s.empty&&wyslijLokalne()&&GA_R.length){ grRF=false; GA_R.forEach(gaRZapisz); return ok(); } grRF=false; gaRZChmury(s.docs); ok(); }, fail);

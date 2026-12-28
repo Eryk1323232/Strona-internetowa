@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════════
    WORLD OF TANKS + FARMING SIMULATOR
    ════════════════════════════════════════════════════════════════════════
-   WOT_TABS  – lista zakładek WoT (przepustka, obligacje, magazyn, expienie, MOE (lista do zmarkowania → js/59-wot-moe.js), Tryby → js/45-wot-tryby.js (dawny Ostatni Bastion), Zakupy → js/41-wot-zakupy.js, Garaż → js/42-wot-garaz.js).
+   WOT_TABS  – lista zakładek WoT (przepustka, obligacje, magazyn, expienie, MOE (lista do zmarkowania → js/59-wot-moe.js), Tryby → js/45-wot-tryby.js (dawny Ostatni Bastion), Zakupy → js/41-wot-zakupy.js, Garaż → js/42-wot-garaz.js, Wydatki w zł → js/64-wot-wydatki.js).
    wotPanel(k) – rysuje zawartość zakładki k; wotSummary(k) – kafle z liczbami nad nią.
    S         – stan WoT (garaż, magazyn, żetony, obligacje, expienie) zapisywany w przeglądarce.
    Expienie — „światełka” przy Modułach i Potrzebnym XP: czy starcza wolnego XP z konta (fxpWolne() — wolne XP z panelu zasobów / Wargaming API, js/44-wot-zasoby.js):
@@ -12,7 +12,7 @@
    cloud(fn) – zapis do chmury (Arkusz Google, patrz 12-synchronizacja.js).
    ════════════════════════════════════════════════════════════════════════ */
 
-const WOT_TABS = [['przep','Przepustka'],['oblig','Obligacje'],['mag','Magazyn'],['gar','Garaż'],['exp','Expienie'],['moe','MOE'],['tryby','Tryby'],['zak','Zakupy'],['kol','Kolekcjoner']];
+const WOT_TABS = [['przep','Przepustka'],['oblig','Obligacje'],['mag','Magazyn'],['gar','Garaż'],['exp','Expienie'],['moe','MOE'],['tryby','Tryby'],['zak','Zakupy'],['kol','Kolekcjoner'],['pln','Wydatki']];
 const TIERS = ['V','VI','VII','VIII','IX','X'];
 
 /* liczniki wyliczane ze stanu */
@@ -90,6 +90,7 @@ function wotPanel(k){
   if(k==='gar') return grHtml();   /* js/42-wot-garaz.js */
   if(k==='tryby') return tyHtml();   /* js/45-wot-tryby.js */
   if(k==='kol') return kolWejscie();   /* js/56-wot-kolekcjoner.js */
+  if(k==='pln') return pkHtml();   /* js/64-wot-wydatki.js */
   const top = wotSummary(k);
   if(k==='przep'){
     const rows=D.przep.map(x=>`<tr class="${has(x[2])?'':'dim'}"><td>${box(x[2])}</td><td class="mono">${x[0]}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td class="n">${x[3]}</td></tr>`).join('');
