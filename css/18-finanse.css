@@ -221,3 +221,8 @@ form.fin-cadd button{height:40px;border:0;border-radius:999px;background:var(--i
   .fin-kg{flex-wrap:wrap;gap:8px 12px} .fin-kg .fin-rn{flex:1 1 0} .fin-kb{width:100%;justify-content:flex-start} .fin-ks{font-size:18px}
   .fin-row{padding:10px 14px} .fin-dz{padding:8px 14px} .fin-kto{padding:12px 14px} .fin-us{flex-wrap:wrap} .fin-edit{grid-template-columns:1fr 1fr;padding:10px 14px 14px}
 }
+/* portfel: skąd różnica */
+.fin-pfco p{margin:2px 0 8px;font-size:13.5px;font-weight:600} .fin-pfco>div{display:flex;flex-direction:column;gap:7px}
+.fin-pfco button{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);font-family:var(--f-body);text-align:left;cursor:pointer} .fin-pfco button:hover{border-color:var(--accent)}
+.fin-pfco button b{font-size:14px;font-weight:600} .fin-pfco button small{font-size:12.5px;color:var(--muted)}
+.fin-pfw{display:flex;gap:7px} .fin-pfw select{width:128px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);padding:0 10px;font:500 13.5px var(--f-body)}

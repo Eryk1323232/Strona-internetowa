@@ -58,7 +58,7 @@ function pkZapiszForm(f){
   const st=PK_L.find(x=>x.id===pkOk.id), x=pkNorm(st?st.id:uid('pk'),{d:g.d.value, a, n:g.n.value.trim(), kat:g.kat.value, f:st?st.f:''}), op=FIN.ops.find(o=>o.id===x.f); let zmF=false;
   if(g.f.checked){
     if(op){ if(op.a!==x.a||op.d!==x.d){ const n=finONorm(op.id,{...op,a:x.a,d:x.d}); FIN.ops=FIN.ops.map(o=>o.id===n.id?n:o); finPushO(n); zmF=true; } }
-    else{ const n=finONorm(uid('fo'),{t:'wyd', k:store.get('finKonto','glowne'), d:x.d, a:x.a, kat:'Rozrywka', n:'WoT: '+(x.n||x.kat), c:Date.now()}); FIN.ops=[...FIN.ops,n]; x.f=n.id; finPushO(n); zmF=true; }
+    else{ const n=finONorm(uid('fo'),{t:'wyd', k:'glowne', d:x.d, a:x.a, kat:'Rozrywka', n:'WoT: '+(x.n||x.kat), c:Date.now()}); FIN.ops=[...FIN.ops,n]; x.f=n.id; finPushO(n); zmF=true; }
   } else if(op){ FIN.ops=FIN.ops.filter(o=>o!==op); x.f=''; cloud(db=>db.collection('finOps').doc(op.id).delete()); zmF=true; }
   if(!st) store.set('pkFin',g.f.checked?'1':'0');
   PK_L=st?PK_L.map(e=>e.id===x.id?x:e):[...PK_L,x]; pkRok=x.d.slice(0,4); pkSave(); pkZapisz(x); if(zmF){ saveFin(); finRefresh(); } pkOkno(null); pkRys();
