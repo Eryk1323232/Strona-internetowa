@@ -67,7 +67,7 @@ function gkZapewnij(od, doI){
 /* wydarzenia rozpisane na dni (wielodniowe — na każdy dzień) dla kalZbierz() */
 function gkWDniach(od, doI){
   const W=[];
-  GKAL.ev.forEach(e=>{ if(e.dk<od || e.d>doI) return;
+  GKAL.ev.forEach(e=>{ if(e.dk<od || e.d>doI || tgOdbicie(e)) return;
     for(let d=e.d>od?e.d:od, n=0; d<=e.dk && d<=doI && n<62; d=isoAdd(d,1), n++)
       W.push([d,{k:'gk', id:e.key, n:e.n, tm:d===e.d?e.tm:'', tk:d===e.d?e.tk:'', sub:e.cd?(e.dk>e.d?'cały dzień · do '+new Date(e.dk+'T12:00').toLocaleDateString('pl-PL',{day:'numeric',month:'short'}):'cały dzień'):'', gk:e}]); });
   return W;

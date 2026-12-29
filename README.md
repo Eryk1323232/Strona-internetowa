@@ -58,6 +58,7 @@ js/
   18-cv.js                  CV: podgląd, edycja całego CV, eksport do PDF (dane kontaktowe tylko w Arkuszu)
   17-finanse.js             Finanse: konto główne + oszczędnościowe, wydatki/wpływy, stałe wpływy i opłaty, średnie, wlicza Zakłady i Subskrypcje
   53-google-kalendarz.js    Google Kalendarz: wydarzenia z Google w Kalendarzu, dodawanie/usuwanie, widżet na stronie głównej
+  65-todo-google.js         To-Do → Google Kalendarz: zadania z terminem jako wydarzenia
   14-szkice-formularzy.js   niezapisany tekst w formularzach przeżywa odświeżenie (localStorage) — ładuje się ostatni
 kalkulatory/
   masa.html                 kalkulator MASA Web (Studia → Kalkulatory → Liczenie MMA), otwierany w okienku;

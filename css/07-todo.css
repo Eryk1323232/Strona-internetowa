@@ -145,3 +145,4 @@ textarea.tdd-title{width:100%;margin:12px 0 4px;padding:4px 6px;border:0;border-
   .td-lei{grid-template-columns:repeat(5,1fr)}
 }
 @media (max-width:560px) and (prefers-reduced-motion:no-preference){.td-drawer{animation-name:tdInDol} @keyframes tdInDol{from{transform:translateY(60px);opacity:0}}}
+.tdd-gk{margin:0 0 10px;font-size:13px;color:var(--muted)} .tdd-gk.ok{color:var(--good,#2a9d5c)} .tdd-gk.zle{color:var(--bad)}

@@ -47,14 +47,14 @@ const tdSvg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const REPS = [['','Nie powtarzaj'],['d','Codziennie'],['wd','Dni robocze'],['w','Co tydzień'],['m','Co miesiąc']];
 
 const tdNorm = (id,v={}) => ({id, t:String(v.t||''), l:String(v.l||'zadania'), done:!!v.done, imp:!!v.imp, due:String(v.due||''), p:+v.p||0,
-  tm:/^\d{2}:\d{2}$/.test(v.tm||'')?v.tm:'', note:String(v.note||''), steps:Array.isArray(v.steps)?v.steps.map(s=>({t:String(s&&s.t||''), d:!!(s&&s.d)})):[], rep:String(v.rep||''), c:+v.c||0, dn:+v.dn||0});
+  tm:/^\d{2}:\d{2}$/.test(v.tm||'')?v.tm:'', note:String(v.note||''), steps:Array.isArray(v.steps)?v.steps.map(s=>({t:String(s&&s.t||''), d:!!(s&&s.d)})):[], rep:String(v.rep||''), c:+v.c||0, dn:+v.dn||0, g:String(v.g||''), gc:String(v.gc||''), gs:String(v.gs||'')});   /* g, gc, gs: wydarzenie w Google (js/65) */
 const tdDoc = t => { const {id,...rest}=t; return rest; };
 /* starsze listy nie mają koloru i ikony — dostają je według kolejności */
 const tdLNorm = (id,v={}) => { v=v||{}; const o=+v.o||0; return {id, n:String(v.n||'Lista'), o, k:TD_KOL[v.k]&&v.k!==''?+v.k:Math.abs(Math.round(o))%TD_KOL.length, e:TD_IK[v.e]&&v.e!=='bez'?v.e:'lista'}; };
 const tdLDoc = l => ({n:l.n, o:l.o, k:l.k, e:l.e});
 let T = {lists:[], tasks:[]};
 try{ const c=JSON.parse(store.get('todoState','null')); if(c && Array.isArray(c.tasks)) T={lists:(Array.isArray(c.lists)?c.lists:[]).map(l=>tdLNorm(l.id,l)), tasks:c.tasks.map(t=>tdNorm(t.id,t))}; }catch(e){}
-const saveTodo = () => store.set('todoState', JSON.stringify(T));
+const saveTodo = () => { store.set('todoState', JSON.stringify(T)); if(typeof tgPlan==='function') tgPlan(); };
 let tdView = store.get('tdView',''), tdSel = null, tdNoteTimer = null, tdNowe = '', tdBezTerminu = false, tdTer = null, tdTerO = false;
 let tdShowDone = store.get('tdDone','0')==='1', tdSort = store.get('tdUklad','due');   /* 'due' — wg terminu, 'wl' — własna kolejność */
 
@@ -109,7 +109,7 @@ function tdSet(id, patch){
   if(patch.rep && !t.due && !patch.due) patch.due = todayISO();
   let next=null;
   if(patch.done && !t.done && t.rep){
-    next={...t, id:uid('t'), done:false, dn:0, due:tdNext(t.due||todayISO(), t.rep), steps:t.steps.map(s=>({...s,d:false})), c:Date.now()};
+    next={...t, id:uid('t'), done:false, dn:0, due:tdNext(t.due||todayISO(), t.rep), steps:t.steps.map(s=>({...s,d:false})), c:Date.now(), g:'', gc:'', gs:''};
     patch.rep='';
   }
   T.tasks=T.tasks.map(x=>x.id===id?{...x,...patch}:x);
@@ -136,9 +136,9 @@ function tdKonfetti(el){
 /* usuwanie od razu, z możliwością cofnięcia przez 6 s */
 function tdUsun(ids, napis){
   const S=T.tasks.filter(t=>ids.includes(t.id)); if(!S.length) return;
-  T.tasks=T.tasks.filter(t=>!ids.includes(t.id)); if(ids.includes(tdSel)) tdSel=null; saveTodo(); tdRefresh();
+  T.tasks=T.tasks.filter(t=>!ids.includes(t.id)); if(ids.includes(tdSel)) tdSel=null; tgSkasowane(S); saveTodo(); tdRefresh();
   S.forEach(t=>cloud(db=>db.collection('todo').doc(t.id).delete()));
-  tdDymek(napis, ()=>{ T.tasks=[...S,...T.tasks]; saveTodo(); tdRefresh(); S.forEach(tdZapisz); });
+  tdDymek(napis, ()=>{ S.forEach(t=>{ t.g=t.gc=t.gs=''; }); T.tasks=[...S,...T.tasks]; saveTodo(); tdRefresh(); S.forEach(tdZapisz); });
 }
 let tdDymT=0, tdCofnij=null;
 function tdDymek(txt, cofnij){
@@ -154,7 +154,7 @@ function tdListaZapisz(l){
 }
 const tdNowaLista = (n,k,e) => tdListaZapisz({id:uid('l'), n, o:Math.max(-1,...T.lists.map(l=>l.o))+1, k, e});
 function tdDelList(id){
-  const ids=T.tasks.filter(t=>t.l===id).map(t=>t.id);
+  const ids=T.tasks.filter(t=>t.l===id).map(t=>t.id); tgSkasowane(T.tasks.filter(t=>t.l===id));
   T.lists=T.lists.filter(l=>l.id!==id); T.tasks=T.tasks.filter(t=>t.l!==id); if(ids.includes(tdSel)) tdSel=null;
   tdView=''; store.set('tdView',''); saveTodo(); tdRefresh();
   cloud(db=>db.collection('todoListy').doc(id).delete()); ids.forEach(g=>cloud(db=>db.collection('todo').doc(g).delete()));
@@ -237,6 +237,7 @@ function tdDrawerHtml(t){
     <div class="tdd-chipy">${chip(0,'Dziś')}${chip(1,'Jutro')}${chip(7,'Za tydzień')}${t.due?'<button type="button" class="tdd-chip" data-td="nodue">Usuń termin</button>':''}</div>
     <input type="date" class="tdd-pole tdd-due" value="${esc(t.due)}" aria-label="Data">
     ${t.due?`<div class="tdd-godz"><label class="td-cd"><input type="checkbox" class="sq tdd-cd"${t.tm?'':' checked'}> Cały dzień</label>${t.tm?`<input type="time" class="tdd-pole tdd-tm" value="${esc(t.tm)}" aria-label="Godzina">`:''}</div>`:''}
+    ${tgStanHtml(t)}
     <select class="tdd-pole tdd-rep" aria-label="Powtarzanie">${REPS.map(r=>`<option value="${r[0]}"${r[0]===t.rep?' selected':''}>${r[1]}</option>`).join('')}</select></div>
   ${T.lists.length?`<div class="tdd-sec"><h3>Lista</h3><div class="tdd-chipy">${tdLists().map(l=>`<button type="button" class="tdd-chip li" style="--lk:${tdKolor(l)}" data-td="dolisty" data-l="${esc(l.id)}" aria-pressed="${l.id===t.l}">${tdSvg(TD_IK[l.e])}${esc(l.n)}</button>`).join('')}</div></div>`:''}
   <div class="tdd-sec"><h3>Notatka</h3><textarea class="tdd-note" placeholder="Szczegóły, linki, numery sal…" aria-label="Notatka">${esc(t.note)}</textarea></div>

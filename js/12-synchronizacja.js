@@ -249,8 +249,8 @@ function arkuszDb(url, klucz){
     let tdF1=true, tdF2=true;
     gdb.collection('todoListy').onSnapshot(s=>{ if(tdF1&&s.empty&&wyslijLokalne()&&T.lists.length){ tdF1=false; T.lists.forEach(l=>cloud(db=>db.collection('todoListy').doc(l.id).set(tdLDoc(l)))); return ok(); }
       tdF1=false; T.lists=s.docs.map(d=>tdLNorm(d.id,d.data())); saveTodo(); ok(); }, fail);
-    gdb.collection('todo').onSnapshot(s=>{ if(tdF2&&s.empty&&wyslijLokalne()&&T.tasks.length){ tdF2=false; T.tasks.forEach(t=>cloud(db=>db.collection('todo').doc(t.id).set(tdDoc(t)))); return ok(); }
-      tdF2=false; T.tasks=s.docs.map(d=>tdNorm(d.id,d.data())); saveTodo(); ok(); }, fail);
+    gdb.collection('todo').onSnapshot(s=>{ if(tdF2&&s.empty&&wyslijLokalne()&&T.tasks.length){ tdF2=false; T.tasks.forEach(t=>cloud(db=>db.collection('todo').doc(t.id).set(tdDoc(t)))); tgGotowe=true; tgPlan(); return ok(); }
+      tdF2=false; T.tasks=s.docs.map(d=>tdNorm(d.id,d.data())); tgGotowe=true; saveTodo(); ok(); }, fail);
     if(gdb.start) gdb.start();   /* Arkusz Google: pierwsze pobranie danych */
   }catch(e){ clearTimeout(timer); syncState='local'; refreshAll(); }
 })();
