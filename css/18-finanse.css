@@ -230,3 +230,5 @@ form.fin-cadd button{height:40px;border:0;border-radius:999px;background:var(--i
 .fin-bil i{font-style:normal;white-space:nowrap} .fin-bil i+i{margin-left:6px} .fin-dz strong{font-weight:700;margin-left:10px}
 .fin-hero .fin-wiecej{padding-left:0;justify-self:start;text-align:left} .fin-dz>span{text-align:right;white-space:nowrap}
 @media (max-width:560px){.fin-dz{flex-wrap:wrap;gap:2px 10px} .fin-dz>span{margin-left:auto}}
+/* skarbonki: wybór skarbonki i miejsca */
+.fin-skw,.fin-skz select{height:40px;min-width:0;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:500 14px var(--f-body)} .fin-skz{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)} .fin-skz select{flex:1}
