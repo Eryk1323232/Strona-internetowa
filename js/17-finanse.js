@@ -212,6 +212,10 @@ function finModalHtml(){
     <div class="fin-tresc" role="tabpanel">${T[finTab](F)}</div>`;
 }
 
+/* bilans dnia: wpływy i wydatki z listy operacji (bez przelewów, wypłat z bankomatu i wyrównań) */
+const finBil = L => { const s=t=>finR(L.filter(o=>o.t===t).reduce((a,o)=>a+o.a,0)), p=s('wpl'), w=s('wyd'); return {p, w, b:finR(p-w)}; };
+const finBilHtml = B => `<span class="fin-bil"><i class="bk-plus">+${fmt(B.p,2)}</i> <i class="bk-minus">−${fmt(B.w,2)}</i></span>`;
+
 /* ——— wiersz operacji (Przegląd i Historia) ——— */
 function finWiersz(o, F, zData){
   const k=f=>esc('o|'+o.id+'|'+f), pre=o.d<FIN.cfg.od, fut=o.d>F.td, ruch=o.t==='prz'||o.t==='skb'||o.t==='got';
@@ -241,8 +245,10 @@ const finKatLista = (L, max) => { const KT={}; L.forEach(o=>{ const n=o.kat||'Be
 /* ——— Przegląd: ile zostaje, dodawanie, konta, ostatnie wpisy ——— */
 function finTabPrz(F){
   const C=FIN.cfg, plan=[Math.abs(F.planStale)>0.004?`stałe ${finSign(F.planStale)} zł`:'', F.planSub?`subskrypcje −${fmt(F.planSub,2)} zł`:'', Math.abs(F.planInne)>0.004?`zaplanowane ${finSign(F.planInne)} zł`:''].filter(Boolean).join(' · ');
-  const hero=`<div class="fin-hero"><div class="${F.zostaje<-0.004?'over':''}"><span class="label">Zostaje do ${dPL(F.eom).slice(0,5)}</span><b class="fin-hk">${finKw(F.zostaje)} zł</b>
+  const B=finBil(F.liczone.filter(o=>o.d===F.td));
+  const hero=`<div class="fin-hero tri"><div class="${F.zostaje<-0.004?'over':''}"><span class="label">Zostaje do ${dPL(F.eom).slice(0,5)}</span><b class="fin-hk">${finKw(F.zostaje)} zł</b>
       <p>${F.zostaje>0?`około ${fmt(F.zostaje/F.dniDoKonca,2)} zł na dzień (${F.dniDoKonca} ${F.dniDoKonca===1?'dzień':'dni'})`:'na koncie głównym zabraknie pieniędzy'}</p>${plan?`<p class="fin-hp">po odliczeniu: ${plan}</p>`:''}</div>
+    <div><span class="label">Bilans dnia</span><b class="fin-hk ${finCls(B.b)}">${finSign(B.b)} zł</b><p>${finBilHtml(B)}</p><button type="button" class="fin-wiecej" data-fintab="his">Poprzednie dni →</button></div>
     <div><span class="label">Razem</span><b class="fin-hk">${finKw(F.razem)} zł</b><p>${F.skarb>0.004?'oba konta, bez skarbonki':'oba konta'}</p>${C.u?'':'<p class="fin-hp">Ustaw salda początkowe w Ustawieniach.</p>'}</div></div>`;
   const add=`<form class="fin-add" data-t="${finTyp}">
     <div class="bk-typ fin-typ" role="radiogroup" aria-label="Rodzaj operacji">${['wyd','wpl'].map(v=>`<label class="t-${v}"><input type="radio" name="t" value="${v}"${finTyp===v?' checked':''}><span>${FIN_TYP[v]}</span></label>`).join('')}</div>
@@ -278,8 +284,8 @@ function finTabPrz(F){
 function finTabHis(F){
   const C=FIN.cfg, naK=o=>finK==='all'||(finK==='portfel'?!!o.pf:o.k===finK), H=F.all.filter(o=>o.d.startsWith(finMies) && (naK(o) || (o.t==='prz'&&finK!=='portfel'))).sort((a,b)=>b.d.localeCompare(a.d)||b.c-a.c);
   const dni={}; H.forEach(o=>(dni[o.d]=dni[o.d]||[]).push(o));
-  const lista=Object.keys(dni).map(d=>{ const L=dni[d], w=L.filter(o=>o.t==='wyd').reduce((s,o)=>s+o.a,0), p=L.filter(o=>o.t==='wpl').reduce((s,o)=>s+o.a,0);
-    return `<div class="fin-dz"><b>${d===F.td?'Dziś, ':''}${esc(finD(d).toLocaleDateString('pl-PL',{weekday:'long', day:'numeric', month:'long'}))}</b><span>${L.length<2?'':w?`−${fmt(w,2)}`:''}${L.length>1&&p?` <i class="bk-plus">+${fmt(p,2)}</i>`:''}</span></div>${L.map(o=>finWiersz(o,F)).join('')}`; }).join('');
+  const lista=Object.keys(dni).map(d=>{ const L=dni[d], B=finBil(L);
+    return `<div class="fin-dz"><b>${d===F.td?'Dziś, ':''}${esc(finD(d).toLocaleDateString('pl-PL',{weekday:'long', day:'numeric', month:'long'}))}</b>${B.p||B.w?`<span>${B.p&&B.w?finBilHtml(B)+' ':''}<strong class="${finCls(B.b)}">${finSign(B.b)} zł</strong></span>`:''}</div>${L.map(o=>finWiersz(o,F)).join('')}`; }).join('');
   const licz=H.filter(o=>o.d<=F.td && o.d>=C.od && naK(o)), sum=t=>licz.filter(o=>o.t===t).reduce((s,o)=>s+o.a,0), mW=sum('wyd'), mP=sum('wpl');
   const kat=H.filter(o=>o.t==='wyd' && o.d>=C.od && naK(o));
   return `<div class="fin-hbar"><div class="fin-mnav"><button type="button" data-finm="-1" aria-label="Poprzedni miesiąc">‹</button><b>${esc(finMName(finMies))}</b><button type="button" data-finm="1" aria-label="Następny miesiąc"${finMies>=F.td.slice(0,7)?' disabled':''}>›</button></div>
@@ -495,7 +501,7 @@ function finRefresh(){ const c=$('#finCard'); if(c) c.innerHTML=finCard(); const
 
 /* ——— STRONA GŁÓWNA: widżet „Szybki wydatek” (wywoływany w pStart, js/03) ———
    Ten sam zapis co formularz w Finansach (FIN.ops + chmura), zawsze z dzisiejszą datą.
-   Pod formularzem: ile dziś wydane, ile zostaje do końca miesiąca i dzisiejsze wpisy (× = usuń). */
+   Pod formularzem: bilans dnia, ile zostaje do końca miesiąca i dzisiejsze wpisy (× = usuń). */
 function widgetFin(){ return `<article class="widget w-fin" id="wFin">${finWidgetInner()}</article>`; }
 function finWidgetInner(){
   const konto=store.get('finKonto','glowne');
@@ -512,8 +518,8 @@ function finWidgetInner(){
 function finWidgetData(){
   const F=finCalc(), td=F.td;
   const dzis=FIN.ops.filter(o=>o.t==='wyd' && o.d===td).sort((a,b)=>b.c-a.c);
-  const dzisSuma=F.liczone.filter(o=>o.t==='wyd' && o.d===td).reduce((s,o)=>s+o.a,0);
-  return `${typeof finWyWidget==='function'?finWyWidget():''}<div class="wf-sum"><div><span class="label">Dziś wydane</span><b class="${dzisSuma?'bk-minus':''}">${fmt(dzisSuma,2)} zł</b></div>
+  const B=finBil(F.liczone.filter(o=>o.d===td));
+  return `${typeof finWyWidget==='function'?finWyWidget():''}<div class="wf-sum"><div><span class="label">Bilans dnia</span><b class="${finCls(B.b)}">${finSign(B.b)} zł</b><small>${finBilHtml(B)}</small></div>
       <div><span class="label">Zostaje do końca miesiąca</span><b class="${finCls(F.zostaje)}">${fmt(F.zostaje,2)} zł</b><small>${fmt(F.zostaje/F.dniDoKonca,2)} zł / dzień</small></div></div>
     ${dzis.length?`<ul class="wf-list">${dzis.map(o=>`<li><span class="fin-tag">${esc(o.kat||'Inne')}</span><span class="wf-n">${esc(o.n)}</span><span class="wf-k">${o.pf?'Portfel':FIN_KR[o.k]}</span><b>−${fmt(o.a,2)}</b><button type="button" class="g-del" data-findel="${esc(o.id)}" aria-label="Usuń wydatek">×</button></li>`).join('')}</ul>`:''}`;
 }
