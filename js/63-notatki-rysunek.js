@@ -174,7 +174,7 @@ function rysPasek(){ if(!RYS) return; const R=RYS, z=R.zaz.size, ks=RYS_KSZT.fla
   $('#rysOpc').innerHTML=kszt+`<div class="rys-w">${kol}${wyp}${zaz}</div>`; $('#rysOpc').hidden=!(kszt||kol||wyp||zaz);
   rysKursor(); }
 /* własny kursor: systemowy krzyżyk ginął na białej kartce w kratkę. Kropka/kółko ma prawdziwą grubość narzędzia, ciemne kreski mają białą obwódkę.
-   Przy rysiku system chowa kursor, więc ten sam znak jeździ jako element #rysKur */
+   Przy rysiku/tablecie system pokazuje kursor różnie albo wcale, więc wtedy jego kursor jest wyłączony (.rys-pole.pen), a ten sam znak jeździ jako element #rysKur */
 function rysKursor(){ const R=RYS, t=$('#rysTop'); if(!R||!t) return; const n=R.narz, k=R.v.k, zn=(d,w)=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="${w+2.6}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#15151f" stroke-width="${w}" stroke-linecap="round"/>`;
   let S=32, c=16, w='', zap='crosshair';
   if(n==='reka'){ t.style.cursor='default'; $('#rysKur').innerHTML=''; R.kurS=0; return; }
@@ -184,7 +184,7 @@ function rysKursor(){ const R=RYS, t=$('#rysTop'); if(!R||!t) return; const n=R.
     w=`<circle cx="${c}" cy="${c}" r="${q}" fill="${R.kol}" fill-opacity="${z?.35:1}" stroke="#fff" stroke-width="1.6"/>`+(z?`<circle cx="${c}" cy="${c}" r="${q}" fill="none" stroke="#15151f" stroke-width="1"/>`:'')+zn([[0,-1],[1,0],[0,1],[-1,0]].map(([x,y])=>`M${c+x*o} ${c+y*o}l${x*6} ${y*6}`).join(''),1.8); }
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">${w}</svg>`; if(R.kurT===svg&&R.kurS) return;
   R.kurT=svg; R.kurS=S; t.style.cursor=`url("data:image/svg+xml,${encodeURIComponent(svg)}") ${Math.round(c)} ${Math.round(c)}, ${zap}`; const i=$('#rysKur'); i.innerHTML=svg; i.firstChild.style.cssText=`width:${S}px;height:${S}px`; }
-function rysKurRuch(e){ const i=$('#rysKur'); if(!i) return; const jest=e.pointerType==='pen'&&e.target.id==='rysTop'&&RYS.kurS; i.hidden=!jest; if(jest){ const p=rysEkran(e); i.style.transform=`translate(${p.x-RYS.kurS/2}px,${p.y-RYS.kurS/2}px)`; } }
+function rysKurRuch(e){ const i=$('#rysKur'); if(!i) return; const jest=e.pointerType==='pen'&&e.target.id==='rysTop'&&RYS.kurS; i.hidden=!jest; $('#rysPole').classList.toggle('pen',!!jest); if(jest){ const p=rysEkran(e); i.style.transform=`translate(${p.x-RYS.kurS/2}px,${p.y-RYS.kurS/2}px)`; } }
 function rysOpcje(){ const p=$('#rysMenu'); if(!p.hidden){ p.hidden=true; return; } const w=(n,L,akt,at)=>`<b>${n}</b><div class="rys-seg">${L.map(([k,t])=>`<button type="button" ${at}="${k}" aria-pressed="${akt===k}">${t}</button>`).join('')}</div>`;
   p.innerHTML=w('Kartka',RYS_PAP,RYS.pap,'data-ryspap')+w('Wyrównuj kształty',[['hold','Po przytrzymaniu'],['auto','Od razu'],['nie','Nigdy']],RYS.tryb,'data-ryst')+w('Przyciąganie do punktów i kątów',[['1','Tak'],['0','Nie']],RYS.przyc?'1':'0','data-rysp'); p.hidden=false; }
 
@@ -296,6 +296,8 @@ document.addEventListener('pointerdown', e=>{ if(!RYS||e.target.id!=='rysTop') r
 document.addEventListener('pointermove', e=>{ if(!RYS) return; rysKurRuch(e); if(e.target.id!=='rysTop') return; if(RYS.pal.has(e.pointerId)) RYS.pal.set(e.pointerId,rysEkran(e));
   if(RYS.szcz){ if(RYS.pal.size<2) return; const [a,b]=[...RYS.pal.values()], z=RYS.szcz, s={x:(a.x+b.x)/2,y:(a.y+b.y)/2}, k=Math.min(8,Math.max(.1,z.v.k*rysOdl(a,b)/z.d)); RYS.v={k,x:s.x-(z.s.x-z.v.x)*k/z.v.k,y:s.y-(z.s.y-z.v.y)*k/z.v.k}; rysZoomTxt(); return rysMaluj(); }
   if(RYS.akc) rysRuch(e); });
+/* rysik odsunięty od tabletu */
+document.addEventListener('pointerout', e=>{ if(RYS&&e.pointerType==='pen'&&e.target.id==='rysTop'){ $('#rysKur').hidden=true; $('#rysPole').classList.remove('pen'); } });
 const rysPuszczony = e => { if(!RYS||!RYS.pal.has(e.pointerId)) return; RYS.pal.delete(e.pointerId); if(RYS.szcz){ if(!RYS.pal.size) RYS.szcz=null; return; } if(e.type==='pointercancel') rysPorzuc(); else rysStop(e); };
 document.addEventListener('pointerup', rysPuszczony); document.addEventListener('pointercancel', rysPuszczony);
 document.addEventListener('contextmenu', e=>{ if(RYS&&e.target.id==='rysTop') e.preventDefault(); });

@@ -27,3 +27,4 @@
 .nt-rich img.nt-img[data-zid^="ry"]{cursor:pointer;background:#fff} .nt-rich img.nt-img[data-zid^="ry"]:hover{border-color:var(--accent)}
 @media (max-width:620px){ .rys-t.cz span{display:none} .rys-t.cz{padding:0 11px} .rys-top{padding-left:9px;padding-right:9px;gap:4px} .rys-t{padding:0 12px} .rys-narz{width:100%;justify-content:space-between} .rys-info{top:58px;max-width:calc(100% - 24px);width:max-content} .rys-w{gap:6px 9px} #rysGr{width:78px} }
 .rys-kur{position:absolute;left:0;top:0;pointer-events:none;line-height:0} .rys-kur[hidden]{display:none}
+.rys-pole.pen #rysTop{cursor:none!important}
