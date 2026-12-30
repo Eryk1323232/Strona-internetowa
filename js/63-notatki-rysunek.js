@@ -151,7 +151,7 @@ function rysGora(){ const cv=$('#rysTop'); if(!cv||!RYS) return; const c=cv.getC
 function rysRozmiar(){ if(!RYS) return; const b=$('#rysPole').getBoundingClientRect(); RYS.W=b.width; RYS.H=b.height; RYS.d=Math.min(2.5,devicePixelRatio||1); ['#rysCv','#rysTop'].forEach(s=>{ const c=$(s); c.width=Math.round(RYS.W*RYS.d); c.height=Math.round(RYS.H*RYS.d); }); rysMaluj(); }
 function rysDopasuj(){ if(!RYS.el.length){ RYS.v={k:1,x:RYS.W/2,y:RYS.H/2}; } else { const r=rysSuma(RYS.el), k=Math.min(1.5,Math.max(.1,Math.min((RYS.W-60)/(r.x1-r.x0+1),(RYS.H-190)/(r.y1-r.y0+1)))); RYS.v={k, x:RYS.W/2-(r.x0+r.x1)/2*k, y:RYS.H/2-20-(r.y0+r.y1)/2*k}; } rysZoomTxt(); rysMaluj(); }
 function rysZoom(m, sx=RYS.W/2, sy=RYS.H/2){ const v=RYS.v, k=Math.min(8,Math.max(.1,v.k*m)); RYS.v={k, x:sx-(sx-v.x)*k/v.k, y:sy-(sy-v.y)*k/v.k}; rysZoomTxt(); rysMaluj(); }
-const rysZoomTxt = () => { const z=$('#rysZoomT'); if(z) z.textContent=Math.round(RYS.v.k*100)+'%'; };
+const rysZoomTxt = () => { rysKursor(); const z=$('#rysZoomT'); if(z) z.textContent=Math.round(RYS.v.k*100)+'%'; };
 
 /* ─── zmiany i historia ─── */
 function rysUstaw(el){ RYS.hist.push(RYS.el); if(RYS.hist.length>200) RYS.hist.shift(); RYS.przod=[]; RYS.el=el; RYS.zm=true; rysMaluj(); rysPasek(); }
@@ -172,7 +172,19 @@ function rysPasek(){ if(!RYS) return; const R=RYS, z=R.zaz.size, ks=RYS_KSZT.fla
   const wyp=R.narz==='ksztalt'&&/^(prost|elipsa|trojkat)$/.test(R.kszt)||(z&&rysZaz().some(e=>/^(prost|elipsa|wielokat)$/.test(e.t)))?`<div class="rys-kole">${[['','Bez wypełnienia'],['tlo','Kolorowe tło'],['kreski','Kreskowanie przekroju']].map(([v,t])=>`<button type="button" class="rys-wyp w-${v||'nic'}" data-rysw="${v}" aria-pressed="${R.wyp===v}" title="${t}" aria-label="${t}"></button>`).join('')}</div>`:'';
   const zaz=z?`<div class="rys-kole"><button type="button" class="rys-n" data-rysa="powiel" title="Powiel (Ctrl+D)" aria-label="Powiel">${rysSvg('kopia')}</button><button type="button" class="rys-n" data-rysa="usun" title="Usuń (Delete)" aria-label="Usuń">${rysSvg('kosz')}</button></div>`:'';
   $('#rysOpc').innerHTML=kszt+`<div class="rys-w">${kol}${wyp}${zaz}</div>`; $('#rysOpc').hidden=!(kszt||kol||wyp||zaz);
-  $('#rysTop').style.cursor=R.narz==='reka'?'default':R.narz==='tekst'?'text':'crosshair'; }
+  rysKursor(); }
+/* własny kursor: systemowy krzyżyk ginął na białej kartce w kratkę. Kropka/kółko ma prawdziwą grubość narzędzia, ciemne kreski mają białą obwódkę.
+   Przy rysiku system chowa kursor, więc ten sam znak jeździ jako element #rysKur */
+function rysKursor(){ const R=RYS, t=$('#rysTop'); if(!R||!t) return; const n=R.narz, k=R.v.k, zn=(d,w)=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="${w+2.6}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#15151f" stroke-width="${w}" stroke-linecap="round"/>`;
+  let S=32, c=16, w='', zap='crosshair';
+  if(n==='reka'){ t.style.cursor='default'; $('#rysKur').innerHTML=''; R.kurS=0; return; }
+  if(n==='tekst'){ w=zn('M12 6h2.5q1.5 0 1.5 1.5v17q0 1.5-1.5 1.5H12M20 6h-2.5q-1.5 0-1.5 1.5M16 24.5q0 1.5 1.5 1.5H20',1.6); zap='text'; }
+  else if(n==='gumka'){ const q=Math.min(48,Math.max(5,9/Math.min(1.5,k)*k)); S=Math.max(32,Math.ceil(q*2+6)); c=S/2; w=`<circle cx="${c}" cy="${c}" r="${q}" fill="#fff" fill-opacity=".6" stroke="#fff" stroke-width="4"/><circle cx="${c}" cy="${c}" r="${q}" fill="none" stroke="#15151f" stroke-width="1.6"/>`; }
+  else { const z=n==='zakr', q=Math.min(46,Math.max(1.6,(z?Math.max(14,R.gr*4):R.gr)*k/2)), o=q+4; S=Math.ceil((o+7)*2+4); S+=S%2; c=S/2;
+    w=`<circle cx="${c}" cy="${c}" r="${q}" fill="${R.kol}" fill-opacity="${z?.35:1}" stroke="#fff" stroke-width="1.6"/>`+(z?`<circle cx="${c}" cy="${c}" r="${q}" fill="none" stroke="#15151f" stroke-width="1"/>`:'')+zn([[0,-1],[1,0],[0,1],[-1,0]].map(([x,y])=>`M${c+x*o} ${c+y*o}l${x*6} ${y*6}`).join(''),1.8); }
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">${w}</svg>`; if(R.kurT===svg&&R.kurS) return;
+  R.kurT=svg; R.kurS=S; t.style.cursor=`url("data:image/svg+xml,${encodeURIComponent(svg)}") ${Math.round(c)} ${Math.round(c)}, ${zap}`; const i=$('#rysKur'); i.innerHTML=svg; i.firstChild.style.cssText=`width:${S}px;height:${S}px`; }
+function rysKurRuch(e){ const i=$('#rysKur'); if(!i) return; const jest=e.pointerType==='pen'&&e.target.id==='rysTop'&&RYS.kurS; i.hidden=!jest; if(jest){ const p=rysEkran(e); i.style.transform=`translate(${p.x-RYS.kurS/2}px,${p.y-RYS.kurS/2}px)`; } }
 function rysOpcje(){ const p=$('#rysMenu'); if(!p.hidden){ p.hidden=true; return; } const w=(n,L,akt,at)=>`<b>${n}</b><div class="rys-seg">${L.map(([k,t])=>`<button type="button" ${at}="${k}" aria-pressed="${akt===k}">${t}</button>`).join('')}</div>`;
   p.innerHTML=w('Kartka',RYS_PAP,RYS.pap,'data-ryspap')+w('Wyrównuj kształty',[['hold','Po przytrzymaniu'],['auto','Od razu'],['nie','Nigdy']],RYS.tryb,'data-ryst')+w('Przyciąganie do punktów i kątów',[['1','Tak'],['0','Nie']],RYS.przyc?'1':'0','data-rysp'); p.hidden=false; }
 
@@ -185,7 +197,7 @@ function rysOtworz(dane){
   m.innerHTML=`<div class="rys-top"><button type="button" class="rys-t" data-rysa="zamknij">Anuluj</button>
       <div class="rys-kole"><button type="button" class="rys-n" id="rysCof" data-rysa="cofnij" title="Cofnij (Ctrl+Z)" aria-label="Cofnij">${rysSvg('cofnij')}</button><button type="button" class="rys-n" id="rysPon" data-rysa="ponow" title="Ponów (Ctrl+Y)" aria-label="Ponów">${rysSvg('ponow')}</button></div>
       <div class="rys-kole"><button type="button" class="rys-t cz" data-rysa="czytaj" title="Gemini odczyta pismo i wstawi tekst do notatki">${rysSvg('czytaj')}<span>Pismo na tekst</span></button><button type="button" class="rys-n" data-rysa="opcje" title="Kartka i kształty" aria-label="Kartka i kształty">${rysSvg('opcje')}</button><button type="button" class="rys-t ok" data-rysa="gotowe">Gotowe</button></div></div>
-    <div class="rys-pole" id="rysPole"><canvas id="rysCv"></canvas><canvas id="rysTop"></canvas><div class="rys-menu" id="rysMenu" hidden></div><div class="rys-info" id="rysInfo" role="status" hidden></div>
+    <div class="rys-pole" id="rysPole"><canvas id="rysCv"></canvas><canvas id="rysTop"></canvas><i class="rys-kur" id="rysKur" aria-hidden="true" hidden></i><div class="rys-menu" id="rysMenu" hidden></div><div class="rys-info" id="rysInfo" role="status" hidden></div>
       <div class="rys-zoom"><button type="button" data-rysa="mniej" aria-label="Pomniejsz">−</button><button type="button" data-rysa="dopasuj" id="rysZoomT" title="Pokaż cały rysunek">100%</button><button type="button" data-rysa="wiecej" aria-label="Powiększ">+</button></div>
       <div class="rys-dol"><div class="rys-opc" id="rysOpc"></div><div class="rys-narz" id="rysNarz" role="toolbar" aria-label="Narzędzia"></div></div></div>`;
   document.body.appendChild(m); document.body.classList.add('tr-lock'); if(document.activeElement) document.activeElement.blur(); rysRozmiar(); rysPasek(); rysDopasuj();
@@ -281,7 +293,7 @@ function rysStop(e){
 function rysPorzuc(){ const R=RYS; if(R.akc&&R.akc.tm) clearTimeout(R.akc.tm); R.akc=null; R.biez=null; R.ruch=false; R.ukryte=null; R.ramka=null; R.punkt=null; rysMaluj(); }
 document.addEventListener('pointerdown', e=>{ if(!RYS||e.target.id!=='rysTop') return; e.preventDefault(); try{ e.target.setPointerCapture(e.pointerId); }catch(x){} if(e.pointerType==='pen') RYS.rysik=true;
   RYS.pal.set(e.pointerId,rysEkran(e)); if(RYS.pal.size===2&&e.pointerType==='touch'){ rysPorzuc(); const [a,b]=[...RYS.pal.values()]; RYS.szcz={d:rysOdl(a,b)||1,s:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},v:{...RYS.v}}; return; } if(RYS.pal.size>1) return; rysStart(e); });
-document.addEventListener('pointermove', e=>{ if(!RYS||e.target.id!=='rysTop') return; if(RYS.pal.has(e.pointerId)) RYS.pal.set(e.pointerId,rysEkran(e));
+document.addEventListener('pointermove', e=>{ if(!RYS) return; rysKurRuch(e); if(e.target.id!=='rysTop') return; if(RYS.pal.has(e.pointerId)) RYS.pal.set(e.pointerId,rysEkran(e));
   if(RYS.szcz){ if(RYS.pal.size<2) return; const [a,b]=[...RYS.pal.values()], z=RYS.szcz, s={x:(a.x+b.x)/2,y:(a.y+b.y)/2}, k=Math.min(8,Math.max(.1,z.v.k*rysOdl(a,b)/z.d)); RYS.v={k,x:s.x-(z.s.x-z.v.x)*k/z.v.k,y:s.y-(z.s.y-z.v.y)*k/z.v.k}; rysZoomTxt(); return rysMaluj(); }
   if(RYS.akc) rysRuch(e); });
 const rysPuszczony = e => { if(!RYS||!RYS.pal.has(e.pointerId)) return; RYS.pal.delete(e.pointerId); if(RYS.szcz){ if(!RYS.pal.size) RYS.szcz=null; return; } if(e.type==='pointercancel') rysPorzuc(); else rysStop(e); };
@@ -308,7 +320,7 @@ document.addEventListener('click', e=>{
   if(b=q('ryst')){ R.tryb=b.dataset.ryst; store.set('rysTryb',R.tryb); $('#rysMenu').hidden=true; return; }
   if(b=q('rysp')){ R.przyc=b.dataset.rysp==='1'; store.set('rysPrzyc',b.dataset.rysp); $('#rysMenu').hidden=true; return; }
   if(b=q('rysa')) RYS_AKC[b.dataset.rysa](b); });
-document.addEventListener('input', e=>{ if(!RYS) return; if(e.target.id==='rysGr') RYS.gr=+e.target.value; if(e.target.id==='rysKolW'){ RYS.kol=e.target.value; e.target.parentNode.style.setProperty('--c',RYS.kol); } });
+document.addEventListener('input', e=>{ if(!RYS) return; if(e.target.id==='rysGr') RYS.gr=+e.target.value; if(e.target.id==='rysKolW'){ RYS.kol=e.target.value; e.target.parentNode.style.setProperty('--c',RYS.kol); } rysKursor(); });
 document.addEventListener('change', e=>{ if(!RYS) return; if(e.target.id==='rysGr'&&RYS.zaz.size) rysZmienZaz(x=>({...x,gr:RYS.gr})); if(e.target.id==='rysKolW'&&RYS.zaz.size) rysZmienZaz(x=>({...x,kol:RYS.kol})); });
 document.addEventListener('paste', e=>{ if(!RYS||e.target.matches('textarea,input')) return; const f=[...(e.clipboardData.files||[])].find(x=>/^image\//.test(x.type)); if(f){ e.preventDefault(); rysDodajFoto(f); } });
 document.addEventListener('keydown', e=>{ if(!RYS||(e.target.matches&&e.target.matches('textarea'))) return; const m=e.ctrlKey||e.metaKey, k=e.key.toLowerCase(), stop=()=>{ e.preventDefault(); e.stopPropagation(); };
