@@ -2,11 +2,12 @@
    WoT → Wydatki: ile złotych poszło na grę.
    Wpis: {id, d data, a kwota w zł, n opis, kat jedna z PK_KAT, f id wydatku w Finansach ('' = nie ma go tam)}.
    Wargaming nie udostępnia stronie płatności, więc wpisy dodaje się ręcznie albo z Finansów:
+     js/66 – ze zrzutu ekranu (Gemini czyta datę i kwotę, rodzaj wybiera użytkownik),
      pkZFinansow() – wydatki z Finansów, które wyglądają na WoT (PK_SLOWA), a nie ma ich jeszcze tutaj.
    Kratka „Także w Finansach” pilnuje powiązania: zaznaczona = wydatek jest i tam (zmiana kwoty i daty idzie w oba miejsca), odznaczona = znika stamtąd.
    Usunięcie wpisu tutaj nie rusza Finansów. Chmura: kolekcja 'wotWydatki' (js/12).
    ════════════════════════════════════════════════════════════════ */
-const PK_KAT = ['Pakiet z czołgiem','Złoto','Konto premium','Przepustka','Skrzynie','Inne'];
+const PK_KAT = ['Pakiet z czołgiem','Złoto','Konto premium','Przepustka','Skrzynie','Inne','Nie wiem'];
 const PK_SLOWA = /(^|[^\p{L}])(wot|world of tanks|wargaming|czołg\p{L}*|przepustk\p{L}* bitewn\p{L}*)(?=[^\p{L}]|$)/iu;
 const pkNorm = (id,v={}) => ({id:String(id), d:finIso(v.d)?v.d:todayISO(), a:Math.abs(finR(v.a)), n:String(v.n||'').slice(0,80), kat:PK_KAT.includes(v.kat)?v.kat:'Inne', f:String(v.f||'')});
 let PK_L=[]; try{ PK_L=(JSON.parse(store.get('wotWydatki','[]'))||[]).map(x=>pkNorm(x.id,x)); }catch(e){ PK_L=[]; }
@@ -22,7 +23,7 @@ function pkZFinansow(){ const mam=new Set(PK_L.map(x=>x.f).filter(Boolean)); ret
 function pkHtml(){
   const L=[...PK_L].sort((a,b)=>b.d.localeCompare(a.d)), zf=pkZFinansow(), td=todayISO(), R=td.slice(0,4);
   const baner=zf.length?`<div class="pk-fin"><span>W Finansach ${zf.length===1?'jest 1 wydatek':zf.length<5?`są ${zf.length} wydatki`:`jest ${zf.length} wydatków`} na WoT (${pkZl(pkSuma(zf))}), ${zf.length===1?'którego':'których'} tu nie ma.</span><button type="button" class="td-btn" data-pkfin>Dodaj tutaj</button></div>`:'';
-  if(!L.length) return `<div id="pkBox">${baner}<div class="td-pusto start"><h2>Ile wydałeś na World of Tanks?</h2><p>Dodaj pierwszy zakup. Przy starszych możesz wpisać jedną kwotę za cały rok.</p><button type="button" class="tr-save" data-pkadd>+ Dodaj wydatek</button></div></div>`;
+  if(!L.length) return `<div id="pkBox">${baner}<div class="td-pusto start"><h2>Ile wydałeś na World of Tanks?</h2><p>Dodaj pierwszy zakup. Przy starszych możesz wpisać jedną kwotę za cały rok.</p><button type="button" class="tr-save" data-pkadd>+ Dodaj wydatek</button> <button type="button" class="td-btn pz-open" data-pzopen>Wczytaj ze zrzutu</button></div></div>`;
   const lata=[...new Set(L.map(x=>x.d.slice(0,4)))], rok=lata.includes(pkRok)?pkRok:lata[0], wR=L.filter(x=>x.d.startsWith(rok)), m=Array(12).fill(0); wR.forEach(x=>{ m[+x.d.slice(5,7)-1]+=x.a; });
   const mx=Math.max(...m), razem=pkSuma(L), p=L[L.length-1].d, mies=Math.max(1,(+R-+p.slice(0,4))*12+(+td.slice(5,7))-(+p.slice(5,7))+1), naj=L.reduce((a,b)=>b.a>a.a?b:a);
   const kaf=(n,v,o)=>`<div class="pk-k"><span>${n}</span><b>${v}</b><small>${o}</small></div>`;
@@ -32,7 +33,7 @@ function pkHtml(){
     <div class="pk-dwa"><section class="pk-s"><div class="pk-h"><h3>Miesiące ${rok}</h3>${lata.length>1?`<select class="td-sel" id="pkRok" aria-label="Rok">${lata.map(r=>`<option${r===rok?' selected':''}>${r}</option>`).join('')}</select>`:`<b>${pkZl(pkSuma(wR))}</b>`}</div>
         <div class="pk-w" role="img" aria-label="Wydatki w ${rok}: ${m.map((v,i)=>v?`${PK_MIES[i]} ${pkZl(finR(v))}`:'').filter(Boolean).join(', ')}">${m.map((v,i)=>`<div title="${PK_MIES[i]} ${rok}: ${pkZl(finR(v))}"><em>${v?fmt(v,0):''}</em><i style="height:${mx?Math.max(v?3:0,v/mx*100):0}%"></i><small>${PK_MIES[i]}</small></div>`).join('')}</div></section>
       <section class="pk-s"><div class="pk-h"><h3>Na co</h3></div>${kat.map(([k,v])=>`<div class="pk-kt"><span>${esc(k)}</span><b>${pkZl(v)}</b><i><u style="width:${v/kat[0][1]*100}%"></u></i></div>`).join('')}</section></div>
-    <div class="pk-h pk-lh"><h3>Zakupy</h3><button type="button" class="tr-save" data-pkadd>+ Dodaj wydatek</button></div>
+    <div class="pk-h pk-lh"><h3>Zakupy</h3><button type="button" class="td-btn pz-open" data-pzopen>Wczytaj ze zrzutu</button><button type="button" class="tr-save" data-pkadd>+ Dodaj wydatek</button></div>
     ${lata.map(r=>{ const Q=L.filter(x=>x.d.startsWith(r)); return `<div class="pk-r"><b>${r}</b><span>${pkZl(pkSuma(Q))}</span></div>${Q.map(x=>`<button type="button" class="pk-e" data-pked="${esc(x.id)}"><span>${dPL(x.d).slice(0,5)}</span><span><b>${esc(x.n||x.kat)}</b><small>${esc(x.kat)}${x.f&&FIN.ops.some(o=>o.id===x.f)?' · w Finansach':''}</small></span><b>${pkZl(x.a)}</b></button>`).join('')}`; }).join('')}</div>`;
 }
 function pkRys(){ const b=$('#pkBox'); if(b) b.outerHTML=pkHtml(); }

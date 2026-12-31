@@ -49,15 +49,20 @@ async function mzZapytaj(m, body){
   }
   throw new Error(zajety?'Wszystkie modele Gemini są teraz przeciążone. Zrzuty tu zostają, kliknij „Odczytaj” za kilka minut.':blad);
 }
+/* zrzuty + polecenie → lista wg schematu; używa go też js/66 (wydatki ze zrzutu) */
+async function mzOdczyt(m, polecenie, schemat){
+  const j=await mzZapytaj(m, JSON.stringify({contents:[{role:'user', parts:[...m.foto.map(f=>({inlineData:{mimeType:'image/jpeg', data:f.b64}})), {text:polecenie}]}], generationConfig:{temperature:0, responseMimeType:'application/json', responseSchema:schemat}}));
+  const k=j.candidates&&j.candidates[0], t=((k&&k.content&&k.content.parts)||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');
+  try{ return JSON.parse(t.replace(/^\s*```(?:json)?|```\s*$/g,'')); }catch(e){ throw new Error(k&&k.finishReason==='MAX_TOKENS'?'Za dużo naraz. Wczytaj mniej zrzutów.':'Gemini odpowiedział w złym formacie. Spróbuj jeszcze raz.'); }
+}
+const mzBladTxt = (m,e) => m.stop.signal.aborted?(m.stop.signal.reason==='czas'?'Trwało to za długo. Spróbuj z mniejszą liczbą zrzutów.':''):/Failed to fetch|NetworkError/i.test(e.message)?'Brak połączenia z Gemini.':e.message;
 async function mzCzytaj(){
   const m=mzM; if(!m||!m.foto.length) return; m.krok='czyta'; m.blad=''; m.stop=new AbortController(); mzRender(); const limit=setTimeout(()=>m.stop.abort('czas'),180000);
   try{
-    const j=await mzZapytaj(m, JSON.stringify({contents:[{role:'user', parts:[...m.foto.map(f=>({inlineData:{mimeType:'image/jpeg', data:f.b64}})), {text:mzPolecenie()}]}], generationConfig:{temperature:0, responseMimeType:'application/json', responseSchema:mzSchemat}}));
-    const k=j.candidates&&j.candidates[0], t=((k&&k.content&&k.content.parts)||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');
-    let L; try{ L=JSON.parse(t.replace(/^\s*```(?:json)?|```\s*$/g,'')); }catch(e){ throw new Error(k&&k.finishReason==='MAX_TOKENS'?'Za dużo naraz. Wczytaj mniej zrzutów.':'Gemini odpowiedział w złym formacie. Spróbuj jeszcze raz.'); }
+    const L=await mzOdczyt(m, mzPolecenie(), mzSchemat);
     m.w=mzWiersze(L); if(!m.w.length) throw new Error('Nie widzę na zrzutach przedmiotów z liczbą sztuk. Zrób zrzut samej listy w magazynie.');
     if(mzM===m){ m.krok='spr'; mzRender(); }
-  }catch(e){ if(mzM!==m) return; m.krok='zrzuty'; m.blad=m.stop.signal.aborted?(m.stop.signal.reason==='czas'?'Trwało to za długo. Spróbuj z mniejszą liczbą zrzutów.':''):/Failed to fetch|NetworkError/i.test(e.message)?'Brak połączenia z Gemini.':e.message; mzRender(); }
+  }catch(e){ if(mzM!==m) return; m.krok='zrzuty'; m.blad=mzBladTxt(m,e); mzRender(); }
   finally{ clearTimeout(limit); }
 }
 /* odpowiedź modelu → wiersze: ten sam przedmiot raz (większa liczba), pamiętane przypisania mają pierwszeństwo */
@@ -71,11 +76,12 @@ function mzWiersze(L){
 }
 
 /* ——— zrzuty ——— */
+async function mzObraz(f){ const b=await createImageBitmap(f), s=Math.min(1,2560/Math.max(b.width,b.height)), c=document.createElement('canvas'); c.width=Math.round(b.width*s); c.height=Math.round(b.height*s); c.getContext('2d').drawImage(b,0,0,c.width,c.height); b.close();
+  const url=c.toDataURL('image/jpeg',.9); return {url, b64:url.split(',')[1]}; }
 async function mzDodaj(files){
   const m=mzM; if(!m||m.krok!=='zrzuty') return; m.blad='';
   for(const f of files){ if(!/^image\//.test(f.type)) continue; if(m.foto.length>=MZ_MAX){ m.blad=`Naraz wczytasz najwyżej ${MZ_MAX} zrzutów.`; break; }
-    try{ const b=await createImageBitmap(f), s=Math.min(1,2560/Math.max(b.width,b.height)), c=document.createElement('canvas'); c.width=Math.round(b.width*s); c.height=Math.round(b.height*s); c.getContext('2d').drawImage(b,0,0,c.width,c.height); b.close();
-      const url=c.toDataURL('image/jpeg',.9); m.foto.push({url, b64:url.split(',')[1]}); }catch(e){ m.blad='Nie udało się otworzyć jednego z plików.'; } }
+    try{ m.foto.push(await mzObraz(f)); }catch(e){ m.blad='Nie udało się otworzyć jednego z plików.'; } }
   if(mzM===m) mzRender();
 }
 
