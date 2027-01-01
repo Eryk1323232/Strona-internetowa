@@ -21,9 +21,8 @@ const SZ_SLOWA = {
   dyski:'drive google linki semestr materiały',
   praca:'teczki teczka projekt tabele dane pliki godziny inżynierska badania laboratorium wyniki mma wyniki pawła moje lepiszcze sbs olej mieszanki',
   wot:'world of tanks czołgi obligacje gry tryby garaż zakupy expienie free xp',
-  silownia:'trening siłownia plan ćwiczenia waga serie gymrun',
-  pozostale:'pozostałe posiadówki imprezy domówki rozliczenie znajomi',
-  pieniadze:'finanse wydatki przychody konto oszczędności zakłady bukmacher subskrypcje kasa budżet'
+  silownia:'trening siłownia plan ćwiczenia waga serie gymrun statystyki objętość partie progres',
+  pieniadze:'finanse wydatki przychody konto oszczędności zakłady bukmacher subskrypcje kasa budżet posiadówki imprezy domówki rozliczenie znajomi'
 };
 const szK = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l');
 const szLista = () => { let grp=''; const L=[];

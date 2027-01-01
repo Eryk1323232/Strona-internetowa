@@ -10,7 +10,7 @@ Style mają zwykle podobną nazwę, ale numer CSS nie musi się zgadzać z numer
 | `js/00-ustawienia.js` | adres i hasło Arkusza (w repozytorium puste) | `ARKUSZ_` |
 | `js/01-dane.js` | dane startowe | `D`, `BUK_START` |
 | `js/02-narzedzia.js` | wspólne funkcje, `store`, ikony | `$ fmt zl esc dPL icn` |
-| `js/12-synchronizacja.js` | kolejka i odczyt Arkusza | `arkusz` |
+| `js/12-synchronizacja.js` | kolejka i odczyt Arkusza, długie dane z Dysku, podgląd kopii | `arkusz duze` |
 | `js/13-router.js` | `ROUTES`, `render()`, motyw | – |
 | `js/14-szkice-formularzy.js` | niezapisany tekst przeżywa odświeżenie | – |
 | `js/24-ustawienia.js` | okienko ⚙, **`SET_WERSJA`** | `set` |
@@ -28,7 +28,7 @@ Style mają zwykle podobną nazwę, ale numer CSS nie musi się zgadzać z numer
 |---|---|---|
 | `js/11-pasek-dolny.js` | dolny pasek, pogoda, `snipToast` | `sb wx` |
 | `js/19-skrzynka.js` | przesyłanie telefon ↔ komputer | `sk` |
-| `js/20-kopia-zapasowa.js` | kopia i podgląd starej kopii | `kopia` |
+| `js/20-kopia-zapasowa.js` | kopia na urządzenie i na Dysk, podgląd, przywracanie | `kopia` |
 | `js/22-wyszukiwarka.js`, `js/36-szybko-dodaj.js` | szukanie, „kawa 12 zł” | `sz`, `sd` |
 | `js/27-wykresy.js` | wykres liniowy SVG, PNG | `wy` |
 | `js/31-odswiez.js` | przycisk „Odśwież” | `odswiez` |
@@ -56,6 +56,7 @@ Style mają zwykle podobną nazwę, ale numer CSS nie musi się zgadzać z numer
 |---|---|---|
 | `js/16-pieniadze.js` | karty paneli, Zakłady | `bk` |
 | `js/17-finanse.js` | dwa konta, wydatki, stałe opłaty, skarbonki | `fin FIN` |
+| `js/08-posiadowki.js` | rozliczanie posiadówek, wpisy w Finansach (`px-…`) | `px` |
 | `js/58-finanse-wyjazdy.js` | wydatki z wyjazdów | `finWy` |
 | `js/15-subskrypcje.js` | subskrypcje i odnowienia | `sub sb SUB` |
 | `js/54-zakupy.js` | listy zakupowe | `zk` |
@@ -88,7 +89,6 @@ Style mają zwykle podobną nazwę, ale numer CSS nie musi się zgadzać z numer
 | `js/59-wot-moe.js` | lista czołgów do MOE | `moe` |
 | `js/62-wot-magazyn-zrzut.js` | magazyn ze zrzutów (Gemini) | `mz` |
 | `js/64-wot-wydatki.js`, `js/66-wot-wydatki-zrzut.js` | wydatki w zł, też ze zrzutów | `pk`, `pz` |
-| `js/46-gierki.js`, `js/47-gra-kulki.js` | gierki offline | `gierk`, `ku` |
 
 ## Inne
 
@@ -96,6 +96,5 @@ Style mają zwykle podobną nazwę, ale numer CSS nie musi się zgadzać z numer
 |---|---|---|
 | `js/07-silownia.js` | plany, treningi, waga, zakupy | `tr pl gym` |
 | `js/28-postepy.js` | rekordy i 1RM | `pg` |
+| `js/67-silownia-statystyki.js` | serie na partię, objętość, progres, kalendarz | `sst` |
 | `js/57-silownia-plany-io.js` | eksport i import planów | `pli` |
-| `js/29-pozostale.js` | kafle „Pozostałe” | `poz` |
-| `js/08-posiadowki.js` | rozliczanie posiadówek | `px` |

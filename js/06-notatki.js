@@ -14,13 +14,15 @@
    Edytor: contenteditable + document.execCommand (działa w Chrome, Safari, Firefox, na iOS i Androidzie).
    Skróty w pisaniu: „- ” lista · „1. ” numerowana · „[] ” checklista · „# ” „## ” nagłówki · „> ” cytat.
    Klawiatura: Ctrl+B/I/U, Ctrl+Shift+S przekreślenie, Ctrl+Shift+7/8/9 listy, Ctrl+K link, Tab w tabeli.
-   Zapis podczas pisania opóźniony o 0,7 s (ntSet z soft=true).
+   Zapis podczas pisania opóźniony o 0,7 s, długiej notatki o 4 s (ntSet z soft=true).
    ════════════════════════════════════════════════════════════════════════ */
 
 const NT_KOLORY = {czerwony:'#E5605C', pomaranczowy:'#E8964A', zolty:'#E3C24A', zielony:'#6FB287', niebieski:'#5B9BD5', fioletowy:'#A784D8'};
 const NT_KOLOR_N = {'':'Bez koloru', czerwony:'Czerwony', pomaranczowy:'Pomarańczowy', zolty:'Żółty', zielony:'Zielony', niebieski:'Niebieski', fioletowy:'Fioletowy'};
 const NT_KOSZ_DNI = 30;
-const ntNorm = (id,v={}) => ({id, t:String(v.t||''), b:String(v.b||''), h:String(v.h||''), cat:String(v.cat||''), pin:!!v.pin,
+/* wzory zapisujemy jako samo źródło (data-eq); kod wyświetlania <math> odtwarza ntClean. Bez tego jeden wzór zajmował ok. 300 znaków więcej */
+const ntOdchudz = h => h.includes('<math') ? h.replace(/(<span class="nt-eq"(?:[^>"]|"[^"]*")*>)<math[\s\S]*?<\/math>(?=<\/span>)/g,'$1') : h;
+const ntNorm = (id,v={}) => ({id, t:String(v.t||''), b:String(v.b||''), h:ntOdchudz(String(v.h||'')), cat:String(v.cat||''), pin:!!v.pin,
   col:NT_KOLORY[v.col]?v.col:'', arch:!!v.arch, del:+v.del||0, c:+v.c||Date.now(), u:+v.u||+v.c||Date.now()});
 const ntDoc = n => { const {id,...r}=n; return r; };
 let N = [];
@@ -163,7 +165,7 @@ function ntNew(){
 function ntSet(id, patch, soft){
   const n=N.find(x=>x.id===id); if(!n) return;
   Object.assign(n,patch,{u:Date.now()}); N=N.map(x=>x.id===id?{...n}:x); saveNotes();
-  if(soft){ ntRefresh(); ntStatus('Zapisywanie…'); clearTimeout(ntTimer); ntPending=id; ntTimer=setTimeout(ntFlush,700); }
+  if(soft){ ntRefresh(); ntStatus('Zapisywanie…'); clearTimeout(ntTimer); ntPending=id; ntTimer=setTimeout(ntFlush,n.h.length>DUZE_MAX?4000:700); }   /* długa notatka jest plikiem na Dysku — rzadszy zapis */
   else { ntRefresh(true); ntPush(N.find(x=>x.id===id)); }
 }
 function ntFlush(){ clearTimeout(ntTimer); if(!ntPending) return; const n=N.find(x=>x.id===ntPending); ntPending=null; if(n){ ntPush(n); ntStatus(); } }
@@ -366,7 +368,7 @@ function ntBlock(){ const s=getSelection(); if(!s.rangeCount) return null; let n
   while(n && n!==r){ if(n.nodeType===1 && /^(DIV|P|H1|H2|H3|BLOCKQUOTE|PRE|LI|TD|TH)$/.test(n.tagName)) return n; n=n.parentNode; } return null; }
 function ntClosest(tag){ const s=getSelection(); if(!s.rangeCount) return null; let n=s.anchorNode; const r=ntRich(); if(!r||!r.contains(n)) return null;
   while(n && n!==r){ if(n.nodeType===1 && n.matches(tag)) return n; n=n.parentNode; } return null; }
-function ntSave(){ const r=ntRich(); if(!r||!ntSel) return; if(typeof ntPtFix==='function') ntPtFix(); ntSet(ntSel,{h:ntClean(r.innerHTML), b:ntHtmlToMd(r)},true); ntToolState(); }
+function ntSave(){ const r=ntRich(); if(!r||!ntSel) return; if(typeof ntPtFix==='function') ntPtFix(); ntSet(ntSel,{h:ntOdchudz(ntClean(r.innerHTML)), b:ntHtmlToMd(r)},true); ntToolState(); }
 /* nowa lista w miejscu bieżącego akapitu (bez sklejania z listą obok, co robi przeglądarka) */
 function ntMakeList(kind){
   const s=getSelection(), r=ntRich(); let blk=ntBlock();

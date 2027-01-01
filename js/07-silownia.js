@@ -3,6 +3,7 @@
    ════════════════════════════════════════════════════════════════════════
    pGym()          – układ podstrony (kafle, plany, masa ciała, zakupy).
    weightChart()   – wykres masy ciała (SVG) z dymkami po najechaniu.
+   sstHtml()       – statystyki (js/67).
    G               – waga (G.w) i zakupy (G.z); gymWeightHtml(), gymShopHtml().
    PL              – plany treningowe (dni → ćwiczenia: seria, powtórzenia, RIR); planHtml().
    TR              – treningi (jak w GymRun: plan → dzień → okienko treningu, edycja z Historii); trModalHtml().
@@ -13,6 +14,7 @@ function pGym(){
   <div class="grid g4" id="gymCells">${gymCellsHtml()}</div>
   <section class="block"><div class="block-head"><h2>Trening</h2></div><div id="gymTr">${trBar()}</div></section>
   <section class="block"><div class="block-head"><h2>Postępy</h2></div><div id="gymPg">${typeof pgHtml==='function'?pgHtml():''}</div></section>
+  <section class="block"><div class="block-head"><h2>Statystyki</h2></div><div id="gymSt">${sstHtml()}</div></section>
   <section class="block"><div class="block-head"><h2>Plany treningowe</h2></div><div id="gymPlan">${planHtml()}</div></section>
   <section class="block"><div class="block-head"><h2>Masa ciała</h2></div><div id="gymW">${gymWeightHtml()}</div></section>
   <section class="block"><div class="block-head"><h2>Zakupy</h2></div><div id="gymZ">${gymShopHtml()}</div></section>`;
@@ -258,7 +260,7 @@ function trBar(){ const o=trOpen(), n=TR.length;
   return `<div class="tr-bar">${o?`<button type="button" class="tr-btn tr-main" data-tract="edit" data-tid="${esc(o.id)}"><span aria-hidden="true">▶</span> Kontynuuj trening · ${esc(o.dn||'Trening')}<small>zrobione serie: ${trSetsDone(o)}</small></button>`
       :`<button type="button" class="tr-btn tr-main" data-tract="plans"><span aria-hidden="true">▶</span> Rozpocznij trening</button>`}
     <button type="button" class="tr-btn" data-tract="hist">Historia${n?` <span class="ct">${n}</span>`:''}</button></div>`; }
-function trBarRefresh(){ const b=$('#gymTr'); if(b) b.innerHTML=trBar(); if(typeof pgRefresh==='function') pgRefresh(); }   /* + Postępy (js/28) */
+function trBarRefresh(){ const b=$('#gymTr'); if(b) b.innerHTML=trBar(); if(typeof pgRefresh==='function') pgRefresh(); if(typeof sstRefresh==='function') sstRefresh(); }   /* + Postępy (js/28), Statystyki (js/67) */
 
 function trModalHtml(){
   const close=`<button type="button" class="tr-x" data-tract="close" aria-label="Zamknij">✕</button>`;

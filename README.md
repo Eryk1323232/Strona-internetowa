@@ -49,4 +49,5 @@ Jak działa zapis do Arkusza (`js/12-synchronizacja.js`):
 - bez internetu zmiany czekają w kolejce i wysyłają się same, gdy sieć wróci,
 - co 30 s i po powrocie do karty strona pobiera dane z Arkusza (zmiany z telefonu widać na laptopie),
 - w Arkuszu każda kolekcja to osobna karta (waga, todo, exp, notatki…); można je przeglądać i poprawiać ręcznie,
-- jedna komórka mieści max 50 000 znaków — bardzo długie notatki warto dzielić.
+- jedna komórka mieści max 50 000 znaków, więc długie notatki i tabele (ponad 45 000) skrypt zapisuje w plikach na Dysku („Orbita – Duże dane”), a w komórce zostaje odnośnik,
+- raz dziennie cała baza zapisuje się spakowana na Dysku („Orbita – Kopie”): 14 ostatnich dni i 6 wcześniejszych miesięcy.

@@ -36,43 +36,77 @@ const wyslijLokalne = () => !!(gdb && gdb.pierwszyRaz);
    • zapisy trafiają do kolejki (zapamiętanej w przeglądarce — przetrwają brak internetu i odświeżenie),
      wysyłane paczką w tle po ok. 1 s; Arkusz w odpowiedzi odsyła aktualny stan wszystkich danych,
    • co 30 s (i po powrocie do karty) strona pobiera stan z Arkusza — zmiany z telefonu widać na laptopie,
-   • dopóki coś czeka w kolejce, pobrane dane są „nakładane” na niewysłane zmiany, więc nic nie mignie wstecz. */
+   • dopóki coś czeka w kolejce, pobrane dane są „nakładane” na niewysłane zmiany, więc nic nie mignie wstecz,
+   • bez zmian w Arkuszu odpowiedź to sam znacznik (od = stempel), pełne dane co najwyżej co 5 min,
+   • długie wartości (notatka, tabela) skrypt trzyma w plikach na Dysku; tu przychodzi odnośnik {$plik, s: skrót}, a treść
+     jest pobierana raz i pamiętana pod skrótem (pamięć „orbita-duze”),
+   • zmiana, której Arkusz nie przyjął, jest odkładana i nie zatrzymuje pozostałych. Do skryptu starszego niż 5
+     za długa wartość w ogóle nie idzie: tamten najpierw czyścił kartę, więc po błędzie znikały z niej wszystkie wpisy. */
+const DUZE_CACHE = 'orbita-duze', DUZE_MAX = 45000;   /* DUZE_MAX = KOMORKA_MAX w Kod.gs */
+/* skrót treści — ta sama funkcja co w Kod.gs */
+function duzeSkrot(t){ let a=0xdeadbeef, b=0x41c6ce57;
+  for(let i=0;i<t.length;i++){ const c=t.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677); }
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909); b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+  return (4294967296*(2097151&b)+(a>>>0)).toString(36); }
+const duzeTekst = v => typeof v==='string'?v:v&&typeof v==='object'?'json:'+JSON.stringify(v):'';   /* tak samo zapisuje Kod.gs */
+const duzeWart = t => { if(t.startsWith('json:')){ try{ return JSON.parse(t.slice(5)); }catch(e){} } return t; };
 function arkuszDb(url, klucz){
   const QK='arkuszKolejka', subs={}, last={};
-  let dane=null, kolejka=[], wLocie=0, timer=null, blad=false, startOk=false;
+  let dane=null, kolejka=[], wLocie=new Set(), timer=null, blad=false, startOk=false;
+  let serwer=(typeof skryptStan!=='undefined'&&skryptStan&&skryptStan.v)||0, stempel='', ostPelne=0, ileNaraz=300, nrZap=0, nrOst=0, wstrz='';
+  const odlozone=new Map(), duze=new Map();   /* zmiana → powód odmowy · skrót → treść */
   try{ kolejka=JSON.parse(store.get(QK,'[]'))||[]; }catch(e){ kolejka=[]; }
+  kolejka.forEach(o=>{ if(o.c==='notatki'&&o.d&&o.d.h) o.d.h=ntOdchudz(String(o.d.h)); });   /* wzory bez kodu wyświetlania (js/06) */
   const zapiszKolejke=()=>store.set(QK, JSON.stringify(kolejka));
 
   const adres = extra => url+(url.includes('?')?'&':'?')+'klucz='+encodeURIComponent(klucz)+'&t='+Date.now()+(extra||'');
-  const json = async r => { const j=await r.json(); if(!j.ok) throw new Error(j.blad||'Błąd Arkusza'); return j; };
+  const json = async r => { const j=await r.json(); if(!j.ok){ const e=new Error(j.blad||'Błąd Arkusza'); e.serwer=true; throw e; } serwer=+j.wer||Math.min(serwer,4); return j; };
   /* POST nie przeszedł → zapis przez GET, ale tylko do końca tej sesji: jednorazowa przerwa w sieci nie może na stałe
      przełączyć przeglądarki na GET (długie notatki nie mieszczą się w adresie i wysyłka staje z „Failed to fetch”) */
   let tylkoGet = false; try{ localStorage.removeItem('arkuszTylkoGet'); }catch(e){}
   /* zapis przez GET: zmiany w adresie, w paczkach po ~6 000 znaków (limit długości adresu) */
   async function wyslijGetem(ops){
-    let dane=null, paczka=[];
+    let w=null, paczka=[], poz=0; const odrzucone=[];
     const wyslijPaczke = async () => { if(!paczka.length) return;
       const op=encodeURIComponent(JSON.stringify(paczka));
       const j = op.length>7000   /* jedna duża zmiana (np. długa notatka) — w adresie się nie zmieści, więc tylko POST */
-        ? await json(await fetch(url, {method:'POST', body:JSON.stringify({klucz, ops:paczka})}))
-        : await json(await fetch(adres('&ops='+op)));
+        ? await json(await fetch(url, {method:'POST', body:JSON.stringify({klucz, w:5, ops:paczka})}))
+        : await json(await fetch(adres('&w=5&ops='+op)));
       if(j.zapisano!==paczka.length) throw new Error('Kod.gs w Arkuszu jest starszy niż strona — wklej nowy Kod.gs i wdróż nową wersję');
-      dane=j.dane; paczka=[]; };
+      (j.odrzucone||[]).forEach(x=>odrzucone.push({...x, i:x.i+poz})); poz+=paczka.length; w=j; paczka=[]; };
     for(const o of ops){
       if(paczka.length && encodeURIComponent(JSON.stringify([...paczka,o])).length>6000) await wyslijPaczke();
       paczka.push(o);
     }
     await wyslijPaczke();
-    return dane;
+    return {...w, odrzucone};
   }
-  async function wywolaj(body){
-    if(!body) return (await json(await fetch(adres()))).dane;
+  async function wywolaj(body){   /* → {dane, stempel, bezZmian?, odrzucone?} */
+    if(!body) return json(await fetch(adres('&w=5'+(dane&&!blad&&!wstrz&&stempel&&Date.now()-ostPelne<300000?'&od='+encodeURIComponent(stempel):''))));
     if(!tylkoGet){
-      try{ return (await json(await fetch(url, {method:'POST', body:JSON.stringify({klucz, ops:body})}))).dane; }   /* text/plain — bez zapytań „preflight” */
+      try{ return await json(await fetch(url, {method:'POST', body:JSON.stringify({klucz, w:5, ops:body})})); }   /* text/plain — bez zapytań „preflight” */
       catch(e){ if(!(e instanceof TypeError)) throw e; }          /* „Failed to fetch” — spróbuj przez GET */
     }
     const d=await wyslijGetem(body);
     tylkoGet=true;
+    return d;
+  }
+  /* odnośniki do plików na Dysku → treść (z pamięci albo z Dysku) */
+  async function rozwin(d){
+    const L=[]; Object.values(d||{}).forEach(docs=>docs.forEach(x=>Object.keys(x.data).forEach(h=>{ const v=x.data[h]; if(v&&typeof v==='object'&&v.$plik) L.push([x.data,h,v]); })));
+    let c=null; if(L.length) try{ c=await caches.open(DUZE_CACHE); }catch(e){}
+    const kl=s=>location.origin+'/__duze/'+s;
+    for(const [o,h,v] of L){
+      let t=duze.get(v.s);
+      if(t===undefined && c){ const m=await c.match(kl(v.s)).catch(()=>null); if(m) t=await m.text(); }
+      if(t===undefined){
+        try{ t=(await json(await fetch(adres('&akcja=duzyPobierz&id='+encodeURIComponent(v.$plik))))).dane.tekst; }
+        catch(e){ if(!/Nie ma takiego pliku/.test(e.message)) throw e; o[h]='Nie ma pliku z tą treścią na Dysku Google. Sprawdź kosz Dysku albo kopię zapasową.'; continue; } }
+      if(!duze.has(v.s)){ duze.set(v.s,t); if(c) c.put(kl(v.s), new Response(t)).catch(()=>{}); }
+      o[h]=duzeWart(t);
+    }
+    const maja=new Set(L.map(x=>x[2].s)); [...duze.keys()].forEach(k=>{ if(!maja.has(k)) duze.delete(k); });
+    if(c) c.keys().then(K=>K.forEach(k=>{ if(!maja.has(k.url.split('/').pop())) c.delete(k); })).catch(()=>{});
     return d;
   }
   /* stan z Arkusza + niewysłane zmiany z kolejki */
@@ -91,26 +125,49 @@ function arkuszDb(url, klucz){
       if(!wszystko && last[c]===sig) return; last[c]=sig;
       subs[c].forEach(([cb])=>{ try{ cb(snap); }catch(e){ console.error(e); window.arkuszBlad=`błąd przy wczytywaniu „${c}”: ${e&&e.message||e}`; } }); });
   }
-  function zgloszBlad(e){ console.warn('Arkusz Google:', e); blad=true; window.arkuszBlad=String(e&&e.message||e)+(kolejka.length?` (czeka na wysłanie: ${kolejka.length})`:''); Object.values(subs).flat().forEach(([,err])=>{ try{ err&&err(e); }catch(_){} }); }
-  function sukces(d){ window.arkuszBlad='';
+  const zgloszenie = e => { window.arkuszBlad=String(e&&e.message||e)+(kolejka.length?` (czeka na wysłanie: ${kolejka.length})`:''); };
+  function zgloszBlad(e){ console.warn('Arkusz Google:', e); blad=true; zgloszenie(e); Object.values(subs).flat().forEach(([,err])=>{ try{ err&&err(e); }catch(_){} }); }
+  async function sukces(w, nr){
+    if(w.bezZmian){ if(nr>nrOst) nrOst=nr; return; }
+    const d=await rozwin(w.dane); if(nr<nrOst) return; nrOst=nr;   /* spóźniona odpowiedź nie cofa nowszej */
+    stempel=w.stempel||''; ostPelne=Date.now(); window.arkuszBlad='';
     /* Arkusz ma już jakiekolwiek dane (z innego urządzenia albo z importu) → niczego z przeglądarki nie dosyłaj */
     if(!startOk && Object.values(d||{}).some(a=>a.length)) db.pierwszyRaz=false;
-    dane=d; store.set('arkuszPolaczono', url); const odswiezWszystko=blad||!startOk; blad=false; startOk=true; rozeslij(odswiezWszystko); db.pierwszyRaz=false; }
+    const byl=wstrz; wstrz=powodStop();
+    dane=d; store.set('arkuszPolaczono', url); const odswiezWszystko=blad||!startOk||(byl&&!wstrz); blad=false; startOk=true; rozeslij(odswiezWszystko); db.pierwszyRaz=false;
+    if(wstrz){ zgloszenie(wstrz); const s=syncState!=='err'&&Object.values(subs)[0]; if(s&&s[0][1]) s[0][1](); } typeof kopiaDnia==='function'&&kopiaDnia(); }
 
+  /* zmiany, które na razie nie pójdą: odrzucone przez Arkusz albo za długie dla starego skryptu */
+  const zaDluga = o => serwer<5 && Object.values(o.d||{}).some(v=>duzeTekst(v).length>49000);
+  const nazwaOp = o => { const n=o.d&&(o.d.t||o.d.n); return n&&typeof n==='string'?`„${n.slice(0,40)}”`:`wpis w „${o.c}”`; };
+  function powodStop(){ const z=kolejka.find(zaDluga); if(z) return `${nazwaOp(z)} nie mieści się w Arkuszu i jest tylko na tym urządzeniu. Zaktualizuj skrypt: Ustawienia → Synchronizacja.`;
+    const o=kolejka.find(x=>odlozone.has(x)); return o?`Arkusz nie przyjął zmiany ${nazwaOp(o)}: ${odlozone.get(o)}`:''; }
+  function odloz(o, powod){ const p=kolejka.find(x=>x!==o&&x.c===o.c&&x.id===o.id&&kolejka.indexOf(x)>kolejka.indexOf(o));
+    if(p){ kolejka=kolejka.filter(x=>x!==o); if(p.op==='update'&&o.op!=='delete'){ p.op=o.op; p.d={...o.d,...p.d}; } return; }   /* jest już nowsza zmiana tego wpisu */
+    odlozone.set(o, powod); setTimeout(()=>{ odlozone.delete(o); if(kolejka.includes(o)) wyslij(); }, 120000); }
   async function wyslij(){
     clearTimeout(timer); timer=null;
-    if(wLocie||!kolejka.length) return;
-    const paczka=kolejka.slice(0,300); wLocie=paczka.length;
-    try{ const d=await wywolaj(paczka); kolejka=kolejka.slice(paczka.length); zapiszKolejke(); wLocie=0; sukces(d); if(kolejka.length) wyslij(); }
-    catch(e){ wLocie=0; zgloszBlad(e); timer=setTimeout(wyslij, 15000); }   /* ponów za 15 s */
+    if(wLocie.size) return;
+    const paczka=kolejka.filter(o=>!odlozone.has(o)&&!zaDluga(o)).slice(0,ileNaraz); if(!paczka.length) return;
+    wLocie=new Set(paczka); const nr=++nrZap;
+    try{
+      paczka.forEach(o=>Object.values(o.d||{}).forEach(v=>{ const t=duzeTekst(v); if(t.length>DUZE_MAX) duze.set(duzeSkrot(t),t); }));   /* tego, co sami wysyłamy, nie trzeba potem pobierać */
+      const w=await wywolaj(paczka), zle=new Map((w.odrzucone||[]).map(x=>[paczka[x.i],x.blad]));
+      kolejka=kolejka.filter(o=>!wLocie.has(o)||zle.has(o)); zle.forEach((b,o)=>o&&odloz(o,b)); zapiszKolejke(); wLocie=new Set(); ileNaraz=300;
+      await sukces(w,nr); if(kolejka.some(o=>!odlozone.has(o)&&!zaDluga(o))) wyslij(); }
+    catch(e){ const byly=wLocie.size; wLocie=new Set();
+      /* odmowa Arkusza (nie brak sieci): szukaj winnej zmiany, dzieląc paczkę na pół */
+      if(byly && e.serwer && !/hasło|KLUCZ/.test(e.message)){ if(paczka.length>1) ileNaraz=Math.ceil(paczka.length/2); else { odloz(paczka[0],e.message); ileNaraz=300; } zapiszKolejke(); zgloszBlad(e); timer=setTimeout(wyslij, 2000); return; }
+      zgloszBlad(e); timer=setTimeout(wyslij, 15000); }   /* ponów za 15 s */
   }
   async function pobierz(){
-    if(wLocie||kolejka.length) return wyslij();
-    try{ sukces(await wywolaj(null)); }catch(e){ zgloszBlad(e); }
+    if(wLocie.size||kolejka.some(o=>!odlozone.has(o)&&!zaDluga(o))) return wyslij();
+    const nr=++nrZap;
+    try{ await sukces(await wywolaj(null),nr); if(kolejka.length) wyslij(); }catch(e){ zgloszBlad(e); }   /* po aktualizacji skryptu ruszą też wstrzymane */
   }
   /* dodanie zmiany do kolejki; kolejne zmiany tego samego wpisu łączą się w jedną */
   function dodaj(op){
-    const i=kolejka.findIndex((o,k)=>k>=wLocie && o.c===op.c && o.id===op.id);
+    const i=kolejka.findIndex(o=>!wLocie.has(o) && o.c===op.c && o.id===op.id);
     if(i<0) kolejka.push(op);
     else if(op.op==='update') kolejka[i] = kolejka[i].op==='delete' ? {...op, op:'set'} : {...kolejka[i], d:{...kolejka[i].d, ...op.d}};
     else kolejka[i]=op;
@@ -122,6 +179,8 @@ function arkuszDb(url, klucz){
   const FK='arkuszPolaczono', pierwszyRaz = store.get(FK,'')!==url;
   const db = {
     arkusz:true,
+    wersja:()=>serwer,   /* wersja Kod.gs z ostatniej odpowiedzi */
+    porzuc:()=>{ kolejka=[]; zapiszKolejke(); },   /* przed przywróceniem kopii */
     pierwszyRaz,   /* to urządzenie łączy się z tym Arkuszem pierwszy raz */
     collection:c=>({
       doc:id=>({
@@ -138,23 +197,28 @@ function arkuszDb(url, klucz){
       setInterval(()=>{ if(document.visibilityState==='visible') pobierz(); }, 30000);
       document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') pobierz(); });
       window.addEventListener('online', wyslij);
-      window.addEventListener('pagehide', ()=>{ if(kolejka.length && !wLocie && navigator.sendBeacon)   /* zamknięcie karty — wyślij resztę */
-        navigator.sendBeacon(url, new Blob([JSON.stringify({klucz, ops:kolejka})],{type:'text/plain'})); });
+      window.addEventListener('pagehide', ()=>{ if(kolejka.length && !wLocie.size && navigator.sendBeacon)   /* zamknięcie karty — wyślij resztę */
+        navigator.sendBeacon(url, new Blob([JSON.stringify({klucz, ops:kolejka.filter(o=>!odlozone.has(o)&&!zaDluga(o))})],{type:'text/plain'})); });
     }
   };
   return db;
 }
 
+/* podgląd kopii z Dysku (js/20): kolekcje z pliku zamiast Arkusza, zapis nic nie robi */
+const podgladDb = k => { const nic=()=>Promise.resolve(); return { arkusz:true, pierwszyRaz:false, collection:c=>({ doc:()=>({set:nic,update:nic,delete:nic}),
+  onSnapshot:cb=>{ const docs=(k[c]||[]).map(x=>({id:x.id, data:()=>x.data||{}})); cb({empty:!docs.length, docs, size:docs.length}); } }) }; };
+
 (async()=>{
-  if(PODGLAD) return;                              /* podgląd starej kopii — bez chmury */
-  const ark = arkuszUstawienia();
+  if(PODGLAD && !PODGLAD.k) return;                /* podgląd kopii z pliku — bez chmury */
+  if(PODGLAD && document.readyState==='loading') await new Promise(r=>addEventListener('DOMContentLoaded',r));   /* dane są od razu, więc poczekaj na resztę plików js */
+  const ark = PODGLAD || arkuszUstawienia();
   if(!ark) return;                                 /* brak Arkusza — zapis tylko w przeglądarce */
   syncState='wait';
   const timer = setTimeout(()=>{ if(syncState==='wait'){ syncState='err'; if(!window.arkuszBlad) window.arkuszBlad='Arkusz nie odpowiedział w ciągu 25 s'; refreshAll(); } }, 25000);
   const fail = ()=>{ clearTimeout(timer); syncState='err'; refreshAll(); };
   const ok = ()=>{ clearTimeout(timer); syncState='cloud'; saveLocal(); refreshAll(); };
   try{
-    gdb = arkuszDb(ark.url, ark.klucz);
+    gdb = PODGLAD ? podgladDb(PODGLAD.k) : arkuszDb(ark.url, ark.klucz);
     if(!gdb){ clearTimeout(timer); syncState='local'; refreshAll(); return; }
     /* pierwsze połączenie z pustą kolekcją (np. świeży Arkusz) → wyślij to, co jest w przeglądarce */
     let gaF=true, maF=true, cfF=true, exF=true, obF=true;
@@ -164,7 +228,7 @@ function arkuszDb(url, klucz){
         cloud(db=>db.collection('cfg').doc('zetony').set({free:S.tok.free, ulep:S.tok.ulep}));
         if(store.get('uklad','')) cloud(db=>db.collection('cfg').doc('uklad').set({j:store.get('uklad',''), u:Date.now()}));
         if(store.get('quickNote','')) cloud(db=>db.collection('cfg').doc('szybkie').set({t:store.get('quickNote',''), u:Date.now()}));
-        return ok(); } cfF=false; s.docs.forEach(d=>{ if(d.id==='szybkie'){ quickNoteFromCloud((d.data()||{}).t); } if(d.id==='uklad' && typeof ukZChmury==='function') ukZChmury((d.data()||{}).j); if(d.id==='zakupyHist' && typeof zkHZChmury==='function') zkHZChmury((d.data()||{}).j); if(d.id==='magAlias') mzAlZChmury((d.data()||{}).j); if(d.id==='mxUsuniete') mxUsunieteZChmury((d.data()||{}).j);  if(d.id==='kolAppId' && typeof kolIdZChmury==='function') kolIdZChmury(d.data()||{}); if(d.id==='kolRecz' && typeof kolRZChmury==='function') kolRZChmury((d.data()||{}).j); if(d.id==='skupienie' && typeof foZChmury==='function') foZChmury((d.data()||{}).j); if(d.id==='kopia' && typeof kopiaFromCloud==='function'){ kopiaFromCloud((d.data()||{}).t); } if(d.id==='cwiczenia' && typeof cwlFromCloud==='function'){ cwlFromCloud((d.data()||{}).l); } if(d.id==='wotGarazUrl' && typeof gaUrlFromCloud==='function'){ gaUrlFromCloud((d.data()||{}).u); }  if(d.id==='zetony'){const v=d.data()||{}; if(Array.isArray(v.free)&&Array.isArray(v.ulep)) S.tok={free:[...v.free],ulep:[...v.ulep]};} }); ok(); }, fail);
+        return ok(); } cfF=false; s.docs.forEach(d=>{ if(d.id==='szybkie'){ quickNoteFromCloud((d.data()||{}).t); } if(d.id==='uklad' && typeof ukZChmury==='function') ukZChmury((d.data()||{}).j); if(d.id==='zakupyHist' && typeof zkHZChmury==='function') zkHZChmury((d.data()||{}).j); if(d.id==='magAlias') mzAlZChmury((d.data()||{}).j); if(d.id==='mxUsuniete') mxUsunieteZChmury((d.data()||{}).j);  if(d.id==='kolAppId' && typeof kolIdZChmury==='function') kolIdZChmury(d.data()||{}); if(d.id==='kolRecz' && typeof kolRZChmury==='function') kolRZChmury((d.data()||{}).j); if(d.id==='skupienie' && typeof foZChmury==='function') foZChmury((d.data()||{}).j); if(d.id==='cwPartie' && typeof sstZChmury==='function') sstZChmury((d.data()||{}).j); if(d.id==='kopia' && typeof kopiaFromCloud==='function'){ kopiaFromCloud((d.data()||{}).t); } if(d.id==='cwiczenia' && typeof cwlFromCloud==='function'){ cwlFromCloud((d.data()||{}).l); } if(d.id==='wotGarazUrl' && typeof gaUrlFromCloud==='function'){ gaUrlFromCloud((d.data()||{}).u); }  if(d.id==='zetony'){const v=d.data()||{}; if(Array.isArray(v.free)&&Array.isArray(v.ulep)) S.tok={free:[...v.free],ulep:[...v.ulep]};} }); ok(); }, fail);
     gdb.collection('exp').onSnapshot(s=>{ if(exF&&s.empty&&wyslijLokalne()&&S.exp.length){ exF=false; fixExp(); S.exp.forEach(r=>{ const {id,...doc}=r; cloud(db=>db.collection('exp').doc(id).set(doc)); }); return ok(); } exF=false; if(!s.empty){ S.exp=s.docs.map(d=>{const v=d.data()||{}; return {id:d.id, nac:String(v.nac), br:+v.br||0, o:+v.o||0, n:String(v.n), mod:+v.mod||0, cz:+v.cz||0, zn:+v.zn||0, pos:+v.pos||0, modOk:!!v.modOk, czOk:!!v.czOk};});
       fixExp().forEach(r=>{ const {id,...doc}=r; cloud(db=>db.collection('exp').doc(id).set(doc)); }); } else fixExp(); ok(); }, fail);
     gdb.collection('oblig').onSnapshot(s=>{ if(obF&&s.empty&&wyslijLokalne()&&S.oblig.length){ obF=false; S.oblig.forEach(r=>{ const {id,...doc}=r; cloud(db=>db.collection('oblig').doc(id).set(doc)); }); return ok(); } obF=false; if(!s.empty){ S.oblig=s.docs.map(d=>{const v=d.data()||{}; return {id:d.id, tier:String(v.tier), n:String(v.n), p:+v.p||0, o:+v.o||0};}); } ok(); }, fail);
@@ -251,6 +315,7 @@ function arkuszDb(url, klucz){
       tdF1=false; T.lists=s.docs.map(d=>tdLNorm(d.id,d.data())); saveTodo(); ok(); }, fail);
     gdb.collection('todo').onSnapshot(s=>{ if(tdF2&&s.empty&&wyslijLokalne()&&T.tasks.length){ tdF2=false; T.tasks.forEach(t=>cloud(db=>db.collection('todo').doc(t.id).set(tdDoc(t)))); tgGotowe=true; tgPlan(); return ok(); }
       tdF2=false; T.tasks=s.docs.map(d=>tdNorm(d.id,d.data())); tgGotowe=true; saveTodo(); ok(); }, fail);
+    if(PODGLAD) return render();
     if(gdb.start) gdb.start();   /* Arkusz Google: pierwsze pobranie danych */
-  }catch(e){ clearTimeout(timer); syncState='local'; refreshAll(); }
+  }catch(e){ console.warn('Synchronizacja:', e); clearTimeout(timer); syncState='local'; refreshAll(); }
 })();

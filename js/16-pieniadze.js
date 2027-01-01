@@ -229,6 +229,8 @@ function pPieniadze(){
       <h2>Finanse</h2><span id="finCard" class="bk-cinfo">${typeof finCard==='function'?finCard():''}</span><span class="calc-open">Otwórz →</span></button>
     <button type="button" class="calc-card res bk-card" data-sbact="open"><div class="calc-ic" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="10" width="36" height="28" rx="3"/><path d="M6 19h36M13 30h9"/><path d="M34 26a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="M34 28v2.2l1.6 1"/></svg></div>
       <h2>Subskrypcje</h2><span id="sbCard" class="bk-cinfo">${sbCard()}</span><span class="calc-open">Otwórz →</span></button>
+    <button type="button" class="calc-card res bk-card" data-pxopen><div class="calc-ic" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6h14l-1.6 12a5.4 5.4 0 0 1-10.8 0z"/><path d="M24 24v12M17 42h14"/><path d="M18.5 12h11"/></svg></div>
+      <h2>Posiadówki</h2><span id="pxCard" class="bk-cinfo">${pxCard()}</span><span class="calc-open">Otwórz →</span></button>
   </div>`;
 }
 

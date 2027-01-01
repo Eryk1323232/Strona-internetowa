@@ -22,7 +22,9 @@ const dPL = iso => { const [y,m,d]=iso.split('-'); return `${d}.${m}.${y}`; };
 const PODGLAD = (()=>{ try{ const v=JSON.parse(sessionStorage.getItem('podglad')||'null'); return v&&v.d&&typeof v.d==='object'?v:null; }catch(e){ return null; } })();
 const store = PODGLAD
   ? { get(k,f){ const v=PODGLAD.d[k]; return v===undefined||v===null?f:String(v); }, set(k,v){ PODGLAD.d[k]=String(v); } }
-  : { get(k,f){try{const v=localStorage.getItem(k);return v===null?f:v}catch(e){return f}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}} };
+  : { get(k,f){try{const v=localStorage.getItem(k);return v===null?f:v}catch(e){return f}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){ pamiecPelna(k); }} };
+/* przeglądarka daje stronie ok. 5 MB; bez tego ostrzeżenia zapis po cichu by się nie udał */
+let pamiecOst=0; function pamiecPelna(k){ if(Date.now()-pamiecOst<6e5||typeof snipToast!=='function') return; pamiecOst=Date.now(); snipToast(`Pamięć przeglądarki jest pełna, nie zapisało się: ${k}. Dane w Arkuszu są bezpieczne, usuń duże notatki lub zdjęcia z nich.`); }
 
 /* ——— małe ikony SVG zamiast emoji (wyglądają tak samo na Windowsie i telefonie) ———
    icn('puchar') → <svg class="ic ic-puchar">…  Kolor = kolor tekstu (currentColor), rozmiar = 1em. */

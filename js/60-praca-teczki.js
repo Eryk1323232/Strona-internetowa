@@ -4,10 +4,11 @@
    PTB tabele  {id, tk id teczki, n nazwa, kol [nagłówki], w [[komórki]], o}       chmura: 'prTabele'
    Pliki teczki to zwykłe wpisy PF z js/51 z polem tk (id teczki); bez tk = kafelek „Pliki”.
    Tabela: Enter = wiersz niżej, wklejenie z Excela rozkłada się na komórki, pod kolumną z liczbami suma i średnia.
-   Komórka Arkusza Google mieści 50 000 znaków, dlatego tabela ma limit PT_MAX (większa zablokowałaby synchronizację).
+   Limit wielkości tabeli i notatki: ptLimit(). Od Kod.gs 5 duża tabela leży w pliku na Dysku (PT_MAX znaków), ze starszym
+   skryptem musi się zmieścić w komórce Arkusza.
    Zapis: od razu w przeglądarce, do chmury chwilę po ostatniej zmianie (ptBrud = czeka na wysłanie).
    ════════════════════════════════════════════════════════════════ */
-const PT_MAX = 40000;
+const PT_MAX = 200000, ptLimit = () => gdb&&gdb.wersja&&gdb.wersja()<5?40000:PT_MAX;
 const PT_WZORY = {
   bad:['Badania','Wyniki badań',['Próbka','Badanie','Wynik','Jednostka','Data','Uwagi']],
   pro:['Dane do projektu','Dane wejściowe',['Parametr','Wartość','Jednostka','Źródło']],
@@ -86,7 +87,7 @@ function ptModalHtml(){
       <div class="pt-dod"><span class="label">Dodaj tabelę</span>${Object.entries(PT_WZORY).map(([k,w])=>`<button type="button" class="td-btn" data-ptaddt="${k}">${w[0]}</button>`).join('')}</div>
       <p class="pt-pom">Dane z Excela wkleisz wprost do tabeli: zaznacz komórkę, od której mają się zacząć, i Ctrl+V.</p>`,
     pliki:()=>`<div class="pt-pd"><label class="wz-add pf-dodaj"><input type="file" id="ptPlik" multiple hidden>+ Dodaj pliki</label></div>${P.length?pfListaHtml(P):'<div class="pf-pusto">Brak plików. Wybierz je przyciskiem albo przeciągnij tutaj.</div>'}`,
-    nota:()=>`<textarea class="pt-nota" data-ptnota maxlength="${PT_MAX}" placeholder="Ustalenia, linki, co jeszcze zrobić…" aria-label="Notatka">${esc(t.nota)}</textarea>`,
+    nota:()=>`<textarea class="pt-nota" data-ptnota maxlength="${ptLimit()}" placeholder="Ustalenia, linki, co jeszcze zrobić…" aria-label="Notatka">${esc(t.nota)}</textarea>`,
     ust:()=>`<form class="pt-f" data-nodraft>${pola(t)}<div class="pt-fb"><button type="submit" class="wz-add">Zapisz</button></div></form>`};
   return `<div class="tr-top"><div><span class="label">Praca · ${t.rok}</span><h2>${esc(t.n)}</h2>${ptTermin(t)}</div>${x}</div>
     <div class="pt-pas"><div class="seg pt-seg" role="tablist" aria-label="Zawartość teczki">${Z.map(([k,n,c])=>`<button type="button" role="tab" data-pttab="${k}" aria-selected="${ptM.tab===k}">${n}${c?` ${c}`:''}</button>`).join('')}</div><span class="pt-akc"><button type="button" class="td-btn" data-ptarch>${t.arch?'Przywróć':'Zakończ'}</button><button type="button" class="td-btn" data-ptdel>Usuń teczkę</button></span></div>
@@ -112,7 +113,7 @@ function ptInfo(t){ ptMsgT=t; const m=$('#ptMsg'); if(m) m.textContent=t; }
 function ptZamknij(){ ptWyslijWszystko(); ptM=null; ptRender(); ptStrona(); }
 
 /* ——— tabele ——— */
-const ptMiesci = t => JSON.stringify(t.w).length+JSON.stringify(t.kol).length<=PT_MAX;
+const ptMiesci = t => JSON.stringify(t.w).length+JSON.stringify(t.kol).length<=ptLimit();
 const PT_PELNA = 'Tabela jest pełna. Dodaj drugą i wpisuj dalej w niej.';
 function ptNowaTabela(tk, wz){ const w=PT_WZORY[wz]; if(!w) return; const t=ptbNorm(uid('tb'),{tk, n:w[1], kol:w[2], w:[[],[],[]], o:Math.max(0,...ptTabele(tk).map(x=>x.o))+1}); PTB=[...PTB,t]; ptZmiana('B|'+t.id,true); return t; }
 function ptWiersz(t, c=0){ const pr=[...t.w,t.kol.map(()=>'')]; if(!ptMiesci({...t,w:pr})) return ptInfo(PT_PELNA); t.w=pr; ptZmiana('B|'+t.id); ptRender(`${t.id}|${t.w.length-1}|${c}`); }

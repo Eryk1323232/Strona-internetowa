@@ -18,9 +18,7 @@ const ROUTES = {
   'zakupy':  {title:'Listy zakupowe', parent:'daily', render:pZakupy},   /* js/54-zakupy.js */
   'cv':      {title:'CV', parent:'daily', render:pCV},
   'wot':     {title:'World of Tanks', parent:'gry', render:pWot},
-  'gierki':  {title:'Gry', parent:'gry', render:pGierki},   /* drobne gierki offline (js/46-gierki.js) */
   'silownia':{title:'Siłownia', parent:'inne', render:pGym},
-  'pozostale':{title:'Pozostałe', parent:'inne', render:pPozostale},   /* Posiadówki są tu w okienku (js/29-pozostale.js) */
   'todo':    {title:'To-Do', parent:'studia', render:pTodo},
   'notatki': {title:'Notatki', parent:'studia', render:pNotes},
   'kalkulatory':{title:'Kalkulatory', parent:'studia', render:pCalcs},
@@ -36,6 +34,8 @@ function render(){
   const RD0={'o-mnie':1,'daily':1,'studia':1,'gry':1,'inne':1,'subskrypcje':1};
   /* Subskrypcje są teraz okienkiem w Pieniądzach — stary adres otwiera to okienko */
   if(key==='subskrypcje'){ history.replaceState(null,'','#pieniadze'); key='pieniadze'; setTimeout(()=>{ sbM=true; sbRender(); },0); }
+  /* Posiadówki też (dawniej Inne → Pozostałe) */
+  if(key==='posiadowki'||key==='pozostale'){ history.replaceState(null,'','#pieniadze'); key='pieniadze'; setTimeout(()=>{ pxM=true; pxRender(); },0); }
   if(!ROUTES[key] && !RD0[key]) key='start';
   /* stare adresy działów (#gry itd.) przekierowują na pierwszą podstronę */
   const RD={'o-mnie':'cv','daily':'pieniadze','studia':'todo','gry':'wot','inne':'silownia'}; if(RD[key]){ history.replaceState(null,'','#'+RD[key]); key=RD[key]; }
@@ -56,13 +56,12 @@ function render(){
   if(key!=='silownia' && trM){ trM=null; trRender(); }
   if(key!=='praca' && ptM) ptZamknij();   /* teczki — js/60 */
   if(key!=='praca' && mxM){ mxM=null; mxRender(); }   /* Wyniki Pawła / moje są w Pracy */
-  if(key!=='pozostale' && pozM){ pozM=null; pozRender(); }
   if(key!=='dyski' && dkM){ dkM=null; dkRender(); }
   if(key!=='pieniadze' && bkM){ bkM=false; bkRender(); }
   if(key!=='pieniadze' && finM){ finM=false; finRender(); }
+  if(key!=='pieniadze' && pxM){ pxM=false; pxRender(); }
   if(key!=='pieniadze' && sbM){ sbM=false; sbRender(); }
   if(mmaM){ mmaM=false; mmaRender(); }
-  if(key!=='gierki' && gkGra) gierkaZamknij();   /* okienko gierki */
   if(key!=='wot' && tyM){ tyM=null; tyRender(); }   /* okienko trybu WoT */
   window.scrollTo(0,0);
 }

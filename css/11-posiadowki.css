@@ -68,3 +68,5 @@ table.px-t tfoot td{border-top:0}
 .px-st{font-size:12px;color:var(--bad);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .px-row.done{background:color-mix(in srgb,var(--ok) 8%,var(--surface));border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
 .px-row.done .px-st{color:var(--ok)} .px-row.done .px-amt{text-decoration:line-through;color:var(--muted)}
+/* połączenie z Finansami */
+.px-finb{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end} .px-finb .td-cd{height:36px;display:inline-flex;align-items:center;gap:8px;font-weight:600} .px-finb p{flex:1 1 100%;margin:0;font-size:13.5px;color:var(--muted)} .px-finb p b{color:var(--ink)}

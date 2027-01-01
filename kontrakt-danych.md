@@ -21,6 +21,8 @@
 - Każdy kolejny wiersz = jeden wpis: **A** = id, **B** = data ostatniej zmiany, **C…** = pola wpisu (nazwa pola = nagłówek).
 - Puste komórki są pomijane (pole nie istnieje w odpowiedzi).
 - Komórka zaczynająca się od `json:` → lista/obiekt (`json:{"a":1}`); `Kod.gs` zamienia ją na obiekt.
+- Od `Kod.gs` 5: wartość dłuższa niż 45 000 znaków leży w pliku w folderze „Orbita – Duże dane”, a w komórce jest `plik:<id pliku>:<skrót>:<długość>`.
+  Bez `w=5` w zapytaniu skrypt sam wstawia pełną treść; z `w=5` zwraca `{"$plik":id,"s":skrót,"n":długość}`, a treść daje `?akcja=duzyPobierz&id=…`.
 - Daty w komórkach (typ data) wracają jako tekst `yyyy-MM-dd`.
 
 ### Jak pobrać dane (np. z aplikacji)
@@ -29,6 +31,9 @@
 GET  <adres /exec projektu strony>?klucz=<KLUCZ>
 → {"ok":true, "dane": { "<kolekcja>": [ {"id":"…", "data":{ "<pole>": wartość, … }}, … ], … }}
 ```
+
+Opcjonalnie `&od=<stempel z poprzedniej odpowiedzi>`: gdy nic się nie zmieniło, wraca `{"ok":true,"bezZmian":true}`.
+Odpowiedź na zapis ma `odrzucone: [{i, blad}]` (numery zmian, których nie udało się zapisać).
 
 Zapis: `POST` (body `text/plain`) `{"klucz":"…","ops":[{"op":"set|update|delete","c":"<kolekcja>","id":"…","d":{…}}]}`.
 Nazwy kolekcji do zapisu: tylko `[A-Za-z0-9_-]` — zakładek `Garaż*` (z „ż”) nie da się zapisać przez `Kod.gs`, i dobrze: są **tylko do odczytu**.
