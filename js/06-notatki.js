@@ -30,6 +30,9 @@ try{ const c=JSON.parse(store.get('notesState','null')); if(Array.isArray(c)) N=
 (function migrateOld(){ const old=store.get('notes',''); if(old.trim() && !N.length && store.get('notesMigrated','')!=='1'){ N=[ntNorm(uid('n'),{t:'Notatnik',b:old,cat:'',c:Date.now()})]; store.set('notesMigrated','1'); } })();
 let NT_FOLD = []; try{ const f=JSON.parse(store.get('ntFoldery','[]')); if(Array.isArray(f)) NT_FOLD=f.map(String); }catch(e){}
 const saveNotes = () => store.set('notesState', JSON.stringify(N));
+/* notatki, które nie zmieściły się w localStorage (js/02): potrzebne tylko do czasu, aż przyjdą dane z Arkusza, i bez internetu */
+if(!PODGLAD && !N.length && store.get('notesDuze','') && window.caches) caches.open(STAN_CACHE).then(c=>c.match(STAN_URL)).then(r=>r&&r.json()).then(L=>{
+  if(!Array.isArray(L) || syncState==='cloud') return; const maja=new Set(N.map(n=>n.id)); N=[...N,...L.filter(n=>!maja.has(n.id)).map(n=>ntNorm(n.id,n))]; ntRefresh(true); }).catch(()=>{});
 const ntSaveFold = () => { store.set('ntFoldery', JSON.stringify(NT_FOLD)); cloud(db=>db.collection('notatkiCfg').doc('foldery').set({L:NT_FOLD})); };
 
 let ntSel = '', ntQ = '', ntCat = store.get('ntCat',''), ntTimer = null, ntPending = null;
@@ -44,7 +47,7 @@ function ntStyl(tag, css){ const W=tag==='SPAN'?['color','background-color','fon
     if(W.includes(k) && v && !/url|expression/i.test(v)) out.push(k+':'+v); }); return out.join(';'); }
 const NT_TAGS = new Set(['P','DIV','BR','B','STRONG','I','EM','U','S','STRIKE','DEL','SPAN','A','H1','H2','H3','UL','OL','LI','BLOCKQUOTE','PRE','CODE','HR','TABLE','TBODY','TR','TD','TH','MARK','IMG','SUB','SUP']);
 function ntClean(html){
-  const box=document.createElement('div'); box.innerHTML=html;
+  const box=document.implementation.createHTMLDocument('').body; box.innerHTML=html;   /* martwy dokument: wklejony kod (np. onerror w obrazku) nie ma szans się wykonać */
   const walk=el=>{ [...el.childNodes].forEach(n=>{
     if(n.nodeType===3) return;
     if(n.nodeType===1 && n.tagName==='SPAN' && n.classList.contains('nt-eq')){ if(typeof eqSpan==='function'){ const t=document.createElement('span'); t.innerHTML=eqSpan(n.getAttribute('data-eq')); n.replaceWith(t.firstChild); } else n.replaceWith(document.createTextNode(n.getAttribute('data-eq')||'')); return; }   /* równanie: odtwórz ze źródła (js/53) */

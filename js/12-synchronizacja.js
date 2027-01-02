@@ -14,6 +14,8 @@
 /* ——— adres i hasło Arkusza: z linku (?arkusz=…&klucz=…), z pamięci przeglądarki albo z js/00-ustawienia.js ——— */
 function arkuszUstawienia(){
   try{
+    /* link na drugie urządzenie: #polacz?arkusz=…&klucz=… (część po # nie trafia na żaden serwer); starszy zapis ?arkusz=… też działa */
+    if(location.hash.startsWith('#polacz?')){ const h=new URLSearchParams(location.hash.slice(8)); if(h.get('arkusz')){ store.set('arkuszUrl',h.get('arkusz')); store.set('arkuszKlucz',h.get('klucz')||''); } history.replaceState(null,'',location.pathname+location.search+'#start'); }
     const q=new URLSearchParams(location.search);
     if(q.has('arkusz')){
       if(q.get('arkusz')==='off'){ localStorage.removeItem('arkuszUrl'); localStorage.removeItem('arkuszKlucz'); }
@@ -37,7 +39,7 @@ const wyslijLokalne = () => !!(gdb && gdb.pierwszyRaz);
      wysyłane paczką w tle po ok. 1 s; Arkusz w odpowiedzi odsyła aktualny stan wszystkich danych,
    • co 30 s (i po powrocie do karty) strona pobiera stan z Arkusza — zmiany z telefonu widać na laptopie,
    • dopóki coś czeka w kolejce, pobrane dane są „nakładane” na niewysłane zmiany, więc nic nie mignie wstecz,
-   • bez zmian w Arkuszu odpowiedź to sam znacznik (od = stempel), pełne dane co najwyżej co 5 min,
+   • bez zmian w Arkuszu odpowiedź to sam znacznik (od = stempel), pełne dane co najmniej co 30 min; po zapisie tak samo (przyjete), jeśli nikt inny nic nie zmienił,
    • długie wartości (notatka, tabela) skrypt trzyma w plikach na Dysku; tu przychodzi odnośnik {$plik, s: skrót}, a treść
      jest pobierana raz i pamiętana pod skrótem (pamięć „orbita-duze”),
    • zmiana, której Arkusz nie przyjął, jest odkładana i nie zatrzymuje pozostałych. Do skryptu starszego niż 5
@@ -53,7 +55,7 @@ const duzeWart = t => { if(t.startsWith('json:')){ try{ return JSON.parse(t.slic
 function arkuszDb(url, klucz){
   const QK='arkuszKolejka', subs={}, last={};
   let dane=null, kolejka=[], wLocie=new Set(), timer=null, blad=false, startOk=false;
-  let serwer=(typeof skryptStan!=='undefined'&&skryptStan&&skryptStan.v)||0, stempel='', ostPelne=0, ileNaraz=300, nrZap=0, nrOst=0, wstrz='';
+  let serwer=(typeof skryptStan!=='undefined'&&skryptStan&&skryptStan.v)||0, stempel='', ostPelne=0, ileNaraz=300, nrZap=0, nrOst=0, wstrz='', czeka=false;
   const odlozone=new Map(), duze=new Map();   /* zmiana → powód odmowy · skrót → treść */
   try{ kolejka=JSON.parse(store.get(QK,'[]'))||[]; }catch(e){ kolejka=[]; }
   kolejka.forEach(o=>{ if(o.c==='notatki'&&o.d&&o.d.h) o.d.h=ntOdchudz(String(o.d.h)); });   /* wzory bez kodu wyświetlania (js/06) */
@@ -81,10 +83,16 @@ function arkuszDb(url, klucz){
     await wyslijPaczke();
     return {...w, odrzucone};
   }
-  async function wywolaj(body){   /* → {dane, stempel, bezZmian?, odrzucone?} */
-    if(!body) return json(await fetch(adres('&w=5'+(dane&&!blad&&!wstrz&&stempel&&Date.now()-ostPelne<300000?'&od='+encodeURIComponent(stempel):''))));
+  /* po zmianie hasła w Kod.gs (js/37) to urządzenie samo przechodzi na nowe */
+  async function wywolaj(body){
+    try{ return await wyw(body); }
+    catch(e){ const n=store.get('arkuszKluczNowy',''); if(!n||!/Złe hasło/.test(e.message)) throw e; const st=klucz; klucz=n;
+      try{ const w=await wyw(body); store.set('arkuszKlucz',n); localStorage.removeItem('arkuszKluczNowy'); if(setOpen) setRender(); return w; }catch(e2){ klucz=st; throw e2; } }
+  }
+  async function wyw(body){   /* → {dane, stempel, bezZmian?, przyjete?, odrzucone?} */
+    if(!body) return json(await fetch(adres('&w=5'+(dane&&!blad&&!wstrz&&stempel&&Date.now()-ostPelne<18e5?'&od='+encodeURIComponent(stempel):''))));
     if(!tylkoGet){
-      try{ return await json(await fetch(url, {method:'POST', body:JSON.stringify({klucz, w:5, ops:body})})); }   /* text/plain — bez zapytań „preflight” */
+      try{ return await json(await fetch(url, {method:'POST', body:JSON.stringify({klucz, w:5, ops:body, ...(dane&&!blad&&!wstrz&&stempel?{od:stempel}:{})})})); }   /* text/plain — bez zapytań „preflight” */
       catch(e){ if(!(e instanceof TypeError)) throw e; }          /* „Failed to fetch” — spróbuj przez GET */
     }
     const d=await wyslijGetem(body);
@@ -110,25 +118,31 @@ function arkuszDb(url, klucz){
     return d;
   }
   /* stan z Arkusza + niewysłane zmiany z kolejki */
-  function nalozone(){
+  function nalozone(ops){
     const m={};
     Object.entries(dane||{}).forEach(([c,docs])=>{ m[c]=new Map(docs.map(d=>[d.id,{...d.data}])); });
-    kolejka.forEach(o=>{ const mm=m[o.c]||(m[o.c]=new Map());
+    (ops||kolejka).forEach(o=>{ const mm=m[o.c]||(m[o.c]=new Map());
       if(o.op==='delete') mm.delete(o.id); else if(o.op==='set') mm.set(o.id,{...o.d}); else mm.set(o.id,{...(mm.get(o.id)||{}), ...o.d}); });
     return m;
   }
   function migawka(m,c){ const docs=[...(m[c]||new Map()).entries()].map(([id,v])=>({id, data:()=>v})); return {empty:!docs.length, docs, size:docs.length}; }
   /* powiadom podstrony — tylko o kolekcjach, które naprawdę się zmieniły */
   function rozeslij(wszystko){
-    if(!dane) return; const m=nalozone();
+    if(!dane) return; const m=nalozone(); czeka=false;
     Object.keys(subs).forEach(c=>{ const snap=migawka(m,c), sig=JSON.stringify(snap.docs.map(d=>[d.id,d.data()]));
       if(!wszystko && last[c]===sig) return; last[c]=sig;
-      subs[c].forEach(([cb])=>{ try{ cb(snap); }catch(e){ console.error(e); window.arkuszBlad=`błąd przy wczytywaniu „${c}”: ${e&&e.message||e}`; } }); });
+      subs[c].forEach(([cb])=>{ try{ if(cb(snap)==='czeka'){ czeka=true; delete last[c]; } }catch(e){ delete last[c]; console.error(e); window.arkuszBlad=`błąd przy wczytywaniu „${c}”: ${e&&e.message||e}`; } }); });
   }
-  const zgloszenie = e => { window.arkuszBlad=String(e&&e.message||e)+(kolejka.length?` (czeka na wysłanie: ${kolejka.length})`:''); };
+  const zgloszenie = e => { window.arkuszBlad=(/Złe hasło/.test(e&&e.message)?'Hasło do danych się zmieniło. Na urządzeniu, które działa: Ustawienia → Synchronizacja → „Kopiuj link na drugie urządzenie”, i otwórz go tutaj.':String(e&&e.message||e))+(kolejka.length?` (czeka na wysłanie: ${kolejka.length})`:''); };
   function zgloszBlad(e){ console.warn('Arkusz Google:', e); blad=true; zgloszenie(e); Object.values(subs).flat().forEach(([,err])=>{ try{ err&&err(e); }catch(_){} }); }
-  async function sukces(w, nr){
-    if(w.bezZmian){ if(nr>nrOst) nrOst=nr; return; }
+  /* kolekcja, której pole jest właśnie edytowane, odkłada nowe dane ('czeka'); wchodzą po wyjściu z pola */
+  document.addEventListener('focusout', ()=>{ if(czeka) setTimeout(()=>{ if(czeka) rozeslij(); },400); });
+  /* szybka odpowiedź może przyjść, zanim wczytają się dalsze pliki js — wtedy poczekaj, bo dane nie miałyby gdzie trafić */
+  const gotowa = document.readyState==='loading' ? new Promise(r=>document.addEventListener('DOMContentLoaded',r)) : null;
+  async function sukces(w, nr, paczka){
+    await gotowa;
+    if(w.bezZmian){ if(nr>nrOst) nrOst=nr; if(czeka) rozeslij(); return; }
+    if(w.przyjete){ nrOst=Math.max(nr,nrOst); const m=nalozone(paczka); dane=Object.fromEntries(Object.entries(m).map(([c,mm])=>[c,[...mm].map(([id,data])=>({id,data}))])); stempel=w.stempel||''; window.arkuszBlad=''; return rozeslij(); }
     const d=await rozwin(w.dane); if(nr<nrOst) return; nrOst=nr;   /* spóźniona odpowiedź nie cofa nowszej */
     stempel=w.stempel||''; ostPelne=Date.now(); window.arkuszBlad='';
     /* Arkusz ma już jakiekolwiek dane (z innego urządzenia albo z importu) → niczego z przeglądarki nie dosyłaj */
@@ -154,7 +168,7 @@ function arkuszDb(url, klucz){
       paczka.forEach(o=>Object.values(o.d||{}).forEach(v=>{ const t=duzeTekst(v); if(t.length>DUZE_MAX) duze.set(duzeSkrot(t),t); }));   /* tego, co sami wysyłamy, nie trzeba potem pobierać */
       const w=await wywolaj(paczka), zle=new Map((w.odrzucone||[]).map(x=>[paczka[x.i],x.blad]));
       kolejka=kolejka.filter(o=>!wLocie.has(o)||zle.has(o)); zle.forEach((b,o)=>o&&odloz(o,b)); zapiszKolejke(); wLocie=new Set(); ileNaraz=300;
-      await sukces(w,nr); if(kolejka.some(o=>!odlozone.has(o)&&!zaDluga(o))) wyslij(); }
+      await sukces(w,nr,paczka); if(kolejka.some(o=>!odlozone.has(o)&&!zaDluga(o))) wyslij(); }
     catch(e){ const byly=wLocie.size; wLocie=new Set();
       /* odmowa Arkusza (nie brak sieci): szukaj winnej zmiany, dzieląc paczkę na pół */
       if(byly && e.serwer && !/hasło|KLUCZ/.test(e.message)){ if(paczka.length>1) ileNaraz=Math.ceil(paczka.length/2); else { odloz(paczka[0],e.message); ileNaraz=300; } zapiszKolejke(); zgloszBlad(e); timer=setTimeout(wyslij, 2000); return; }
@@ -180,6 +194,7 @@ function arkuszDb(url, klucz){
   const db = {
     arkusz:true,
     wersja:()=>serwer,   /* wersja Kod.gs z ostatniej odpowiedzi */
+    odswiez:()=>pobierz(),
     porzuc:()=>{ kolejka=[]; zapiszKolejke(); },   /* przed przywróceniem kopii */
     pierwszyRaz,   /* to urządzenie łączy się z tym Arkuszem pierwszy raz */
     collection:c=>({
@@ -269,32 +284,30 @@ const podgladDb = k => { const nic=()=>Promise.resolve(); return { arkusz:true, 
       trF=false; TR=s.docs.map(d=>trNorm(d.id,d.data())); saveTr(); if(!(trM&&trM.mode==='log')) planRefresh(); typeof trBarRefresh==='function'&&trBarRefresh(); ok(); }, fail);
     let pxF=true;
     gdb.collection('posiadowki').onSnapshot(s=>{ if(pxF&&s.empty&&wyslijLokalne()&&PX.length){ pxF=false; PX.forEach(pxPush); return ok(); }
-      pxF=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.xk) return; PX=s.docs.map(d=>pxNorm(d.id,d.data())); savePos(); ok(); }, fail);
+      pxF=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.xk) return 'czeka'; PX=s.docs.map(d=>pxNorm(d.id,d.data())); savePos(); ok(); }, fail);
     let sbF=true;
     gdb.collection('subskrypcje').onSnapshot(s=>{ if(sbF&&s.empty&&wyslijLokalne()&&SUB.length){ sbF=false; SUB.forEach(subPush); return ok(); }
-      sbF=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.sk) return; SUB=s.docs.map(d=>subNorm(d.id,d.data())); saveSub(); ok(); }, fail);
+      sbF=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.sk) return 'czeka'; SUB=s.docs.map(d=>subNorm(d.id,d.data())); saveSub(); ok(); }, fail);
     let bkF1=true, bkF2=true;   /* Pieniądze → Zakłady (bukmacherka) */
     gdb.collection('bukKonta').onSnapshot(s=>{ if(bkF1&&s.empty&&wyslijLokalne()&&BK.konta.length){ bkF1=false; BK.konta.forEach(bkPushK); return ok(); }
-      bkF1=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.bk) return; BK.konta=s.docs.map(d=>bkKNorm(d.id,d.data())); saveBk(); ok(); }, fail);
+      bkF1=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.bk) return 'czeka'; BK.konta=s.docs.map(d=>bkKNorm(d.id,d.data())); saveBk(); ok(); }, fail);
     gdb.collection('bukOps').onSnapshot(s=>{ if(bkF2&&s.empty&&wyslijLokalne()&&BK.ops.length){ bkF2=false; BK.ops.forEach(bkPushO); return ok(); }
-      bkF2=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.bk) return; BK.ops=s.docs.map(d=>bkONorm(d.id,d.data())); saveBk(); ok(); }, fail);
+      bkF2=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.bk) return 'czeka'; BK.ops=s.docs.map(d=>bkONorm(d.id,d.data())); saveBk(); ok(); }, fail);
     let bkF3=true;
     gdb.collection('bukCfg').onSnapshot(s=>{
-      /* jednorazowy import danych z Excela do Zakładów (gdy chmura nie ma znacznika „import”) — po wczytaniu kont i operacji */
-      if(bkF3 && !s.docs.some(d=>d.id==='import')) setTimeout(()=>{ bkImport(); bkRefresh(); }, 2500);
       if(bkF3&&s.empty&&wyslijLokalne()&&bkLimit){ bkF3=false; saveLimit(); return ok(); }
-      bkF3=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.bk) return; const d=s.docs.find(x=>x.id==='limit'); bkLimit=d?Math.max(0,+(d.data()||{}).v||0):0; store.set('bukLimit',String(bkLimit)); ok(); }, fail);
+      bkF3=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.bk) return 'czeka'; const d=s.docs.find(x=>x.id==='limit'); bkLimit=d?Math.max(0,+(d.data()||{}).v||0):0; store.set('bukLimit',String(bkLimit)); ok(); }, fail);
     let fnF1=true, fnF2=true;   /* Pieniądze → Finanse */
     gdb.collection('finOps').onSnapshot(s=>{ if(fnF1&&s.empty&&wyslijLokalne()&&FIN.ops.length){ fnF1=false; FIN.ops.forEach(finPushO); return ok(); }
-      fnF1=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.fn) return; FIN.ops=s.docs.map(d=>finONorm(d.id,d.data())); saveFin(); ok(); }, fail);
+      fnF1=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.fn) return 'czeka'; FIN.ops=s.docs.map(d=>finONorm(d.id,d.data())); saveFin(); ok(); }, fail);
     gdb.collection('finCfg').onSnapshot(s=>{ if(fnF2&&s.empty&&wyslijLokalne()&&FIN.cfg.u){ fnF2=false; finPushCfg(); return ok(); }
-      fnF2=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.fn) return; const d=s.docs.find(x=>x.id==='cfg'); if(d) FIN.cfg=finCfgNorm(d.data()); saveFin(); ok(); }, fail);
+      fnF2=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.fn) return 'czeka'; const d=s.docs.find(x=>x.id==='cfg'); if(d) FIN.cfg=finCfgNorm(d.data()); saveFin(); ok(); }, fail);
     let fnF3=true;
     gdb.collection('finStale').onSnapshot(s=>{ if(fnF3&&s.empty&&wyslijLokalne()&&FIN.stale.length){ fnF3=false; FIN.stale.forEach(finPushS); return ok(); }
-      fnF3=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.fn) return; FIN.stale=s.docs.map(d=>finSNorm(d.id,d.data())); saveFin(); ok(); }, fail);
+      fnF3=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.fn) return 'czeka'; FIN.stale=s.docs.map(d=>finSNorm(d.id,d.data())); saveFin(); ok(); }, fail);
     let plF=true;
     gdb.collection('plany').onSnapshot(s=>{ if(plF&&s.empty&&wyslijLokalne()&&PL.length){ plF=false; PL.forEach(plPush); return ok(); }
-      plF=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.pk) return; PL=s.docs.map(d=>plNorm(d.id,d.data())); savePlans(); ok(); }, fail);
+      plF=false; const a=document.activeElement; if(a&&a.dataset&&a.dataset.pk) return 'czeka'; PL=s.docs.map(d=>plNorm(d.id,d.data())); savePlans(); ok(); }, fail);
     let gF={w:true,z:true};
     [['waga','w'],['zakupy','z']].forEach(([col,k])=>gdb.collection(col).onSnapshot(s=>{
       if(gF[k]&&s.empty&&wyslijLokalne()&&G[k].length){ gF[k]=false; G[k].forEach(r=>cloud(db=>db.collection(col).doc(r.id).set(gDoc(r)))); return ok(); }

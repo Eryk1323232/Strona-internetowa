@@ -11,21 +11,18 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 /* ——— POSIADÓWKI: jedna osoba płaci, reszta oddaje swoją część (chmura przez db, kopia w przeglądarce) ——— */
-const pxEval = v => { let x=String(v??'').replace(/,/g,'.').replace(/\s+/g,''); if(!x) return 0; if(!/^[\d+\-*/().]+$/.test(x)) return NaN;
-  try{ const r=Function('"use strict";return ('+x+')')(); return isFinite(r)?r:NaN; }catch(e){ return NaN; } };
-const pxDef = () => { const P=['Dmochu','Adaś','Barry','Michał','Eryk'].map((n,i)=>({id:'xq-'+i, n, adj:[-5,-5,0,15,-5][i], paid:false}));
-  const on=m=>P.filter((p,i)=>m[i]).map(p=>p.id);
-  const I=[['Pepsi','10.15',2,6.72,[1,1,1,1,1]],['Zatecky','4.69',3,0,[0,0,0,0,1]],['Łomża','3.99',4,0,[0,0,1,0,0]],['Jager','57.99',1,0,[1,1,0,0,0]],['Monster','5.99',3,0,[1,1,0,0,1]],
-    ['Woda','2.89',2,0,[1,1,1,1,1]],['Chipsy','4.95+9.49',1,0,[1,1,1,1,1]],['Mirinda','10.15',1,0,[1,1,1,1,1]],['Koncentrat','19.99',1,0,[1,1,1,1,1]],['Reklamówka','0.65',1,0,[1,1,1,1,1]]]
-    .map((r,i)=>({id:'xi-'+i, n:r[0], p:r[1], q:r[2], disc:r[3], on:on(r[4])}));
-  return [{id:'xpo-1', n:'Domówka', d:'2026-07-02', payer:'xq-4', o:0, people:P, items:I}]; };
+const pxEval = v => { const x=String(v??'').replace(/,/g,'.').replace(/\s+/g,''); if(!x) return 0; let i=0;
+  const licz=()=>{ let a=ilo(); while(x[i]==='+'||x[i]==='-'){ const o=x[i++], b=ilo(); a=o==='+'?a+b:a-b; } return a; },
+    ilo=()=>{ let a=czyn(); while(x[i]==='*'||x[i]==='/'){ const o=x[i++], b=czyn(); a=o==='*'?a*b:a/b; } return a; },
+    czyn=()=>{ if(x[i]==='-'){ i++; return -czyn(); } if(x[i]==='+'){ i++; return czyn(); } if(x[i]==='('){ i++; const a=licz(); return x[i++]===')'?a:NaN; } const m=/^(\d+\.?\d*|\.\d+)/.exec(x.slice(i)); if(!m) return NaN; i+=m[0].length; return +m[0]; };
+  const r=licz(); return i===x.length&&isFinite(r)?r:NaN; };
 const pxNorm = (id,v={}) => { const people=(Array.isArray(v.people)?v.people:[]).map(p=>({id:String(p.id), n:String(p.n||''), adj:+p.adj||0, paid:!!p.paid, pd:p.paid&&/^\d{4}-\d{2}-\d{2}$/.test(p.pd||'')?p.pd:''}));
   const imie=store.get('imie','Eryk').trim().toLowerCase(), ja=people.find(p=>p.id===v.ja)||people.find(p=>p.n.trim().toLowerCase()===imie);
   const ids=new Set(people.map(p=>p.id));
   return {id, n:String(v.n||'Posiadówka'), d:String(v.d||''), payer:ids.has(v.payer)?String(v.payer):(people[people.length-1]||{}).id||'', o:+v.o||0, people,
     ja:ja?ja.id:'', fin:!!v.fin, fk:['glowne','portfel','oszcz'].includes(v.fk)?v.fk:'glowne',
     items:(Array.isArray(v.items)?v.items:[]).map(i=>{ let p=String(i.p??'0'), q=+i.q||0, disc=+i.disc||0; if(disc>0&&q>0){ p=`${/[+\-*/]/.test(p)?'('+p+')':p}-${Math.round(disc/q*10000)/10000}`; disc=0; } return {id:String(i.id), n:String(i.n||''), p, q, disc, on:(Array.isArray(i.on)?i.on:[]).map(String).filter(x=>ids.has(x))}; })}; };
-let PX = pxDef().map(e=>pxNorm(e.id,e));
+let PX = [];
 try{ const c=JSON.parse(store.get('posState','null')); if(Array.isArray(c)&&c.length) PX=c.map(e=>pxNorm(e.id,e)); }catch(e){}
 let pxSel = store.get('posSel','');
 const savePos = () => store.set('posState', JSON.stringify(PX));

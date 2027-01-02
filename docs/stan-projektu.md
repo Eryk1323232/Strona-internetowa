@@ -1,6 +1,6 @@
 # Stan projektu
 
-Stan na 1.01.2027, wersja v153. Dopisuj tu ważne decyzje, a pomysły usuwaj po zrobieniu.
+Stan na 2.01.2027, wersja v154. Dopisuj tu ważne decyzje, a pomysły usuwaj po zrobieniu.
 
 ## Podstrony
 
@@ -24,9 +24,12 @@ Na każdej stronie są też: wyszukiwarka z szybkim dodawaniem (Ctrl+K), skrzynk
 - `kalkulatory/masa.html`: zmieniony był tylko wygląd. Obliczeń nie ruszaj bez wyraźnej prośby i porównania wyników przed i po.
 - Gemini na stronie działa na darmowym kluczu wpisanym w przeglądarce.
 - Dysk Google Eryka jest mały: długie dane nadpisują ten sam plik, kopie są spakowane i mają limit sztuk, statystyki liczą się w przeglądarce.
+- Repozytorium jest publiczne: żadnych haseł ani prywatnych danych w kodzie (także w `js/01`). Hasło do danych ma min. 16 znaków, ustawia je js/37.
+- CSP w `index.html`: wbudowane `<script>` działają tylko, gdy ich skrót jest na liście (pilnuje tego `sprawdz.mjs`). Bez `eval`, `new Function` i atrybutów `onclick`.
 
 ## Usunięte celowo (nie przywracaj)
 
+- import zakładów z Excela i dane startowe z Excela (v154; są w Arkuszu)
 - podstrona Gry z grą Kulki i podstrona Pozostałe (v153; Posiadówki są w Pieniądzach)
 - WoT: zakładka „Wykresy” i dni premium (liczyły źle, API nie podaje obecnego WoT Premium), poziom XI w obligacjach
 - podstrona Farming Simulator

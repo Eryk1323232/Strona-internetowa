@@ -18,7 +18,7 @@ const SET_KAT = [
   ['sync','Synchronizacja','<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>'],
   ['info','O stronie','<circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5v.5"/>']
 ];
-const SET_WERSJA = 'v153';   /* podbij przy KAŻDEJ zmianie na stronie — po tym sw.js poznaje nową wersję */
+const SET_WERSJA = 'v154';   /* podbij przy KAŻDEJ zmianie na stronie — po tym sw.js poznaje nową wersję */
 const SET_ROZM = [['0.9','Mały'],['1','Normalny'],['1.1','Duży'],['1.2','Bardzo duży']];
 let setOpen=false, setKat=store.get('setKat','ogolne');
 /* instalacja jako aplikacja: Chrome/Android wysyła „beforeinstallprompt” — zapamiętujemy i pokazujemy przycisk */
@@ -60,11 +60,11 @@ function setTresc(k){
     ${setRow('Marginesy w PDF','Odstęp tekstu od krawędzi kartki — 1,27 cm to wąskie marginesy z Worda',setSeg('pdfMarg', store.get('pdfMarg','waskie'), [['waskie','1,27 cm'],['normalne','1,5 cm'],['szerokie','2,5 cm']]))}
     ${setRow('Przypomnienie o kopii','Przycisk kopii w górnym pasku zaświeci się po tylu dniach',setSeg('kopiaDni', dni, [['7','Co tydzień'],['14','Co 2 tyg.'],['30','Co miesiąc'],['0','Wyłącz']]))}
     ${typeof zdjKartaHtml==='function'?zdjKartaHtml():''}
-    <p class="set-note">Trwałe przywracanie danych: w Arkuszu Google <b>Plik → Historia wersji</b>. Plik kopii trzymaj poza telefonem (Dysk, komputer).</p>`; }
+    <p class="set-note">Trwałe przywracanie danych: przycisk kopii u góry strony → <b>Kopie na Dysku Google</b>. Plik kopii trzymaj poza telefonem (Dysk, komputer).</p>`; }
   if(k==='sync'){ const a=arkuszUstawienia(), st=typeof syncState!=='undefined'?syncState:'local', z=a&&a.url.match(/\/s\/([^/]+)\//);
     return `<h3>Synchronizacja</h3>
     <div class="set-status st-${esc(st)}"><i aria-hidden="true"></i><div><b>${esc(typeof syncText==='function'?syncText():'')}</b><span>${a?`Arkusz Google · …${esc(z?z[1].slice(-8):'')}${store.get('arkuszUrl','')?'':' (z pliku js/00-ustawienia.js)'}`:'Dane są tylko w tej przeglądarce — połącz z Arkuszem, żeby mieć je na telefonie i komputerze.'}</span>${st==='err'&&window.arkuszBlad?`<span class="set-err">${esc(window.arkuszBlad)}</span>`:''}</div></div>
-    ${a&&typeof skryptKartaHtml==='function'?skryptKartaHtml():''}
+    ${a&&typeof skryptKartaHtml==='function'?skryptKartaHtml()+hasloHtml():''}
     <form class="set-ark"><b>${a?'Zmień połączenie':'Połącz z Arkuszem Google'}</b>
       <label><span class="label">Adres skryptu (Apps Script → Wdróż → adres aplikacji internetowej)</span><input name="url" class="set-in" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false" required></label>
       <label><span class="label">Hasło (KLUCZ z Kod.gs)</span><input name="klucz" type="password" class="set-in" autocomplete="off"></label>

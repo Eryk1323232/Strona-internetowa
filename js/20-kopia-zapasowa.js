@@ -21,7 +21,7 @@ const kopiaDzien = t => new Date(t).toLocaleDateString('pl-PL',{day:'numeric', m
 
 /* sprzątanie po usuniętych funkcjach (dziennik badań, „ostatnio odwiedzane”, gra Kulki) — żeby nie wracały w kopiach */
 ['prState','prFiltr','prWyB','prWyW','prWyP','recentPages','kulki','kulkiX','kulkiZet','kulkiUl','kulkiDzw','kulkiTryb','kulkiSklep','gierkiRek'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
-function kopiaDane(){ const d={}; try{ Object.keys(localStorage).forEach(k=>{ if(!KOPIA_POMIN(k)) d[k]=localStorage.getItem(k); }); }catch(e){} return d; }
+function kopiaDane(){ const d={}; try{ Object.keys(localStorage).forEach(k=>{ if(!KOPIA_POMIN(k)) d[k]=localStorage.getItem(k); }); }catch(e){} if(store.get('notesDuze','')) d.notesState=JSON.stringify(N); return d; }
 async function kopiaPobierz(zeZdjeciami){
   const d=kopiaDane(), t=Date.now(), json=JSON.stringify({app:'Pracownia', v:1, t, d}, null, 1);
   let plik=`Orbita-kopia-${todayISO()}.json`, blob=new Blob([json], {type:'application/json'}), dopisek='';

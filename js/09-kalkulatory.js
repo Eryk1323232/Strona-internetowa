@@ -204,7 +204,7 @@ async function mxPdf(k, id){
   if(zs.length && typeof ntzDataUrl==='function'){ if(w0) w0.document.write('<p style="font:16px sans-serif;padding:20px">Przygotowuję PDF ze zdjęciami…</p>'); await Promise.all(zs.map(async z=>{ IMG[z]=await ntzDataUrl(z); })); }
   const html=pdfPrzygotuj(mxPrintHtml(k,id,IMG)), name=(html.match(/<title>(.*?)<\/title>/)||[])[1]||'Wyniki';
   if(tel){   /* telefon: nowa karta → Udostępnij/Drukuj → Zapisz jako PDF */
-    const w=w0; if(w){ w.document.open(); w.document.write(html.replace('</body>','<script>setTimeout(()=>print(),'+(zs.length?1200:400)+')<\/script></body>')); w.document.close(); return; } }
+    const w=w0; if(w){ w.document.open(); w.document.write(html); w.document.close(); setTimeout(()=>{ try{ w.print(); }catch(e){} }, zs.length?1200:400); return; } }
   pdfDrukuj(html, name.replace(/&amp;/g,'&').replace(/&quot;/g,'"'));
 }
 /* zwijane „Badania” przy wpisie: domyślnie zwinięte, rozwinięte zapamiętane (localStorage 'mxOtw') */

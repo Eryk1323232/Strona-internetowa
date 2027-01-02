@@ -34,8 +34,8 @@
    jeśli nie zapyta przy wdrażaniu: wybierz u góry funkcję „test” → Uruchom → Zezwól.
    ════════════════════════════════════════════════════════════════════════ */
 
-const WERSJA_SKRYPTU = 5;              // strona sprawdza ten numer (⚙ → Synchronizacja) — nie zmieniaj
-const KLUCZ = 'zmien-mnie';            // ← TU wpisz swoje hasło (min. kilkanaście znaków)
+const WERSJA_SKRYPTU = 6;              // strona sprawdza ten numer (⚙ → Synchronizacja) — nie zmieniaj
+const KLUCZ = 'zmien-mnie';            // ← TU wpisz swoje hasło (min. 16 znaków; „Kopiuj nowy Kod.gs” na stronie wstawia je samo)
 const SKRZYNKA_FOLDER = 'Pracownia – Skrzynka';   // folder na Dysku Google
 const KOMORKA_MAX = 45000;              // dłuższy tekst nie mieści się w komórce (limit Google: 50 000), więc idzie do pliku na Dysku
 const FOLDER_DUZE = 'Orbita – Duże dane';          // pliki z długimi notatkami i tabelami; nie usuwaj ich ręcznie
@@ -68,8 +68,11 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents);
     sprawdzKlucz(body.klucz);
     if (body.akcja) return skrzynka(body.akcja, body);   /* skrzynka: wysłanie pliku (base64) albo tekstu */
+    const przed = body.od ? stempel() : '';
     dod.odrzucone = zapiszOperacje(body.ops || []);
     dod.stempel = stempel();
+    /* od = stan, który strona już ma. Gdy między nim a tym zapisem nic innego się nie zmieniło, wystarczy potwierdzenie (od wersji 6) */
+    if (przed && przed === body.od && !dod.odrzucone.length && +dod.stempel.split('_')[1] === +przed.split('_')[1] + 1) { dod.przyjete = true; return null; }
     return wszystkieDane(+body.w >= 5);   // w odpowiedzi aktualny stan — strona od razu go ma
   }, dod);
 }
@@ -163,10 +166,11 @@ function wszystkieDane(odnosniki) {
    Każda karta jest czytana raz, a zapisywane są tylko zmienione wiersze. Nic nie jest czyszczone przed zapisem:
    najpierw wpisują się nowe dane, dopiero potem znikają nadmiarowe wiersze. Zła zmiana (np. brak miejsca na Dysku)
    nie zatrzymuje pozostałych. Zwraca odrzucone: [{ i: numer w paczce, blad }] */
-function zapiszOperacje(ops) {
+function zapiszOperacje(ops, bezKopii) {
   const blokada = LockService.getScriptLock();
   blokada.waitLock(30000);                // dwa urządzenia naraz nie nadpiszą sobie danych
   try {
+    if (!bezKopii && ops.filter(o => o.op === 'delete').length >= 25) kopiaPrzedUsunieciem();
     const ss = SpreadsheetApp.getActive(), karty = {}, odrzucone = [], doKosza = {};
     const karta = c => {
       if (karty[c]) return karty[c];
@@ -211,6 +215,12 @@ function zapiszOperacje(ops) {
     blokada.releaseLock();
   }
 }
+/* usuwanie wielu wpisów naraz (25+): najpierw kopia całości, najwyżej raz na godzinę */
+function kopiaPrzedUsunieciem() {
+  const wl = PropertiesService.getScriptProperties();
+  if (Date.now() - (+wl.getProperty('kopiaUsun') || 0) < 36e5) return;
+  try { zrobKopie('-przed-usunieciem', true); wl.setProperty('kopiaUsun', String(Date.now())); } catch (e) { Logger.log('Kopia przed usunięciem: ' + e); }
+}
 function zapiszKarte(k) {
   const szer = k.nag.length, ids = [...k.mapa.keys()], ile = ids.length + 1;
   if (!k.calosc && !k.zm.size) return;
@@ -237,6 +247,30 @@ function zapiszKarte(k) {
   }
 }
 
+function listaKopii() {
+  const L = [], it = folder(FOLDER_KOPIE).getFiles();
+  while (it.hasNext()) { const x = it.next(); if (!x.isTrashed() && /\.json\.gz$/.test(x.getName())) L.push({ id: x.getId(), nazwa: x.getName(), rozmiar: x.getSize(), kiedy: x.getDateCreated().getTime() }); }
+  return L.sort((a, b) => b.kiedy - a.kiedy);
+}
+function zrobKopie(dopisek, zawsze) {
+  const wl = PropertiesService.getScriptProperties(), tz = Session.getScriptTimeZone();
+  const k = wszystkieDane(false), s = skrot(JSON.stringify(k));
+  if (!zawsze && wl.getProperty('kopiaSkrot') === s && listaKopii().length) return false;
+  const nazwa = 'Orbita-kopia-' + Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd-HHmm') + (dopisek || '') + '.json.gz';
+  const b = Utilities.gzip(Utilities.newBlob(JSON.stringify({ app: 'Pracownia', v: 2, t: Date.now(), k: k }), 'application/json', 'kopia.json'), nazwa);
+  folder(FOLDER_KOPIE).createFile(b);
+  wl.setProperty('kopiaSkrot', s);
+  /* porządek: 14 ostatnich dni z kopiami i po jednej (najnowszej) z 6 wcześniejszych miesięcy */
+  const dni = {}, mies = {};
+  listaKopii().forEach(x => {
+    const d = Utilities.formatDate(new Date(x.kiedy), tz, 'yyyy-MM-dd'), m = d.slice(0, 7);
+    if (dni[d] || Object.keys(dni).length < 14) { dni[d] = 1; return; }
+    if (!mies[m] && Object.keys(mies).length < 6) { mies[m] = 1; return; }
+    DriveApp.getFileById(x.id).setTrashed(true);
+  });
+  return true;
+}
+
 /* ——— KOPIE CAŁEJ BAZY: folder „Orbita – Kopie”, pliki .json.gz ———
    kopiaDnia     robi kopię, jeśli dziś jeszcze jej nie było (strona pyta raz dziennie); bez zmian w danych nie tworzy nowego pliku
    kopiaTeraz    kopia na życzenie
@@ -247,29 +281,8 @@ function zapiszKarte(k) {
 function kopie(akcja, p) {
   const wl = PropertiesService.getScriptProperties(), tz = Session.getScriptTimeZone();
   const dzis = () => Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
-  const lista = () => {
-    const L = [], it = folder(FOLDER_KOPIE).getFiles();
-    while (it.hasNext()) { const x = it.next(); if (!x.isTrashed() && /\.json\.gz$/.test(x.getName())) L.push({ id: x.getId(), nazwa: x.getName(), rozmiar: x.getSize(), kiedy: x.getDateCreated().getTime() }); }
-    return L.sort((a, b) => b.kiedy - a.kiedy);
-  };
   const rozpakuj = id => { const x = plikZFolderu(id, FOLDER_KOPIE), b = x.getBlob(); b.setContentType('application/x-gzip'); return { nazwa: x.getName(), tekst: Utilities.ungzip(b).getDataAsString('UTF-8') }; };
-  const zrob = (dopisek, zawsze) => {
-    const k = wszystkieDane(false), s = skrot(JSON.stringify(k));
-    if (!zawsze && wl.getProperty('kopiaSkrot') === s && lista().length) return false;
-    const nazwa = 'Orbita-kopia-' + Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd-HHmm') + (dopisek || '') + '.json.gz';
-    const b = Utilities.gzip(Utilities.newBlob(JSON.stringify({ app: 'Pracownia', v: 2, t: Date.now(), k: k }), 'application/json', 'kopia.json'), nazwa);
-    folder(FOLDER_KOPIE).createFile(b);
-    wl.setProperty('kopiaSkrot', s);
-    /* porządek: 14 ostatnich dni z kopiami i po jednej (najnowszej) z 6 wcześniejszych miesięcy */
-    const dni = {}, mies = {};
-    lista().forEach(x => {
-      const d = Utilities.formatDate(new Date(x.kiedy), tz, 'yyyy-MM-dd'), m = d.slice(0, 7);
-      if (dni[d] || Object.keys(dni).length < 14) { dni[d] = 1; return; }
-      if (!mies[m] && Object.keys(mies).length < 6) { mies[m] = 1; return; }
-      DriveApp.getFileById(x.id).setTrashed(true);
-    });
-    return true;
-  };
+  const zrob = zrobKopie, lista = listaKopii;
   if (akcja === 'kopieLista') return lista();
   if (akcja === 'kopiaPobierz') return rozpakuj(p.id);
   if (akcja === 'miejsce') {
@@ -296,7 +309,7 @@ function kopie(akcja, p) {
     (teraz[c] || []).forEach(x => { if (!jest[x.id]) ops.push({ op: 'delete', c: c, id: x.id }); });
     L.forEach(x => ops.push({ op: 'set', c: c, id: x.id, d: x.data }));
   });
-  const zle = zapiszOperacje(ops);
+  const zle = zapiszOperacje(ops, true);
   if (zle.length) throw new Error('Nie udało się przywrócić ' + zle.length + ' wpisów: ' + zle[0].blad);
   return { wpisy: ops.length };
 }

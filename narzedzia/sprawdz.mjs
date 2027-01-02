@@ -2,6 +2,7 @@
    Niczego nie zmienia. Kod wyjścia 1 = jest BŁĄD. */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +39,11 @@ for (const f of [...skrypty.filter(f => fs.existsSync(path.join(ROOT, f))), 'sw.
     nazwy.set(m[1], f);
   }
 }
+
+/* 3a. bezpieczeństwo: skróty wbudowanych skryptów w CSP, brak eval i haseł w kodzie */
+for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) { const h = `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`; if (!html.includes(h)) bledy.push(`wbudowany <script> nie ma skrótu w CSP, dopisz: ${h}`); }
+for (const f of skrypty.filter(f => fs.existsSync(path.join(ROOT, f)))) if (/\beval\(|\bFunction\(/.test(czytaj(f))) bledy.push(`${f}: eval/Function nie działa przy CSP`);
+if (/AIza[\w-]{30}|macros\/s\/AK[\w-]{30}/.test(skrypty.map(czytaj).join('')) || !/ARKUSZ_KLUCZ = ''/.test(czytaj('js/00-ustawienia.js'))) bledy.push('w kodzie jest klucz, adres Arkusza albo hasło (repo jest publiczne!)');
 
 /* 4. menu i router */
 const trasy = [...(czytaj('js/13-router.js').match(/const ROUTES = \{([\s\S]*?)\n\};/)?.[1] || '').matchAll(/^\s*'([\w-]+)'\s*:/gm)].map(m => m[1]);

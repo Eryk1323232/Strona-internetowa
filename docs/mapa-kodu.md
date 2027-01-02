@@ -8,7 +8,7 @@ Style mają zwykle podobną nazwę, ale numer CSS nie musi się zgadzać z numer
 | Plik | Co robi | Nazwy |
 |---|---|---|
 | `js/00-ustawienia.js` | adres i hasło Arkusza (w repozytorium puste) | `ARKUSZ_` |
-| `js/01-dane.js` | dane startowe | `D`, `BUK_START` |
+| `js/01-dane.js` | dane startowe | `D` |
 | `js/02-narzedzia.js` | wspólne funkcje, `store`, ikony | `$ fmt zl esc dPL icn` |
 | `js/12-synchronizacja.js` | kolejka i odczyt Arkusza, długie dane z Dysku, podgląd kopii | `arkusz duze` |
 | `js/13-router.js` | `ROUTES`, `render()`, motyw | – |

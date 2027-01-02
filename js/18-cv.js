@@ -139,7 +139,7 @@ function cvPrintHtml(){
 function cvPdf(){
   const html=pdfPrzygotuj(cvPrintHtml());
   if(matchMedia('(pointer:coarse)').matches){   /* telefon: nowa karta → Udostępnij/Drukuj → Zapisz jako PDF */
-    const w=window.open('','_blank'); if(w){ w.document.open(); w.document.write(html.replace('</body>','<script>setTimeout(()=>print(),400)<\/script></body>')); w.document.close(); return; } }
+    const w=window.open('','_blank'); if(w){ w.document.open(); w.document.write(html); w.document.close(); setTimeout(()=>{ try{ w.print(); }catch(e){} },400); return; } }
   pdfDrukuj(html, `CV – ${CV.imie}`);
 }
 /* zdjęcie: przycięte do 3:4 i zmniejszone, żeby zmieściło się w komórce Arkusza */

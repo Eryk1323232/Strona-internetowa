@@ -86,7 +86,7 @@ async function pfOtworz(id){
   const blob=b.type===mime?b:new Blob([b],{type:mime});
   if(mime!=='application/pdf'){ pfPodglad.url=URL.createObjectURL(blob); body.innerHTML=`<img class="pf-obr" src="${pfPodglad.url}" alt="${esc(x.n)}">`; return; }
   if(!pfDotyk()){ pfPodglad.url=URL.createObjectURL(blob); body.innerHTML=`<iframe class="pf-ifr" src="${pfPodglad.url}#view=FitH" title="${esc(x.n)}"></iframe>`; return; }
-  try{ const lib=await pfJs(), doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise; if(!pfPodglad||pfPodglad.id!==id) return doc.destroy();
+  try{ const lib=await pfJs(), doc=await lib.getDocument({isEvalSupported:false, /* plik PDF nie może uruchomić kodu (CVE-2024-4367) */ data:new Uint8Array(await blob.arrayBuffer())}).promise; if(!pfPodglad||pfPodglad.id!==id) return doc.destroy();
     pfPodglad.doc=doc; pfPodglad.skala=1; pfStrony(); }
   catch(e){ body.innerHTML=`<div class="pf-lad">${esc(e.message)}<br><button type="button" class="uk-btn" data-pfpob="${esc(x.id)}">Pobierz plik</button></div>`; }
 }

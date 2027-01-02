@@ -22,8 +22,16 @@ const dPL = iso => { const [y,m,d]=iso.split('-'); return `${d}.${m}.${y}`; };
 const PODGLAD = (()=>{ try{ const v=JSON.parse(sessionStorage.getItem('podglad')||'null'); return v&&v.d&&typeof v.d==='object'?v:null; }catch(e){ return null; } })();
 const store = PODGLAD
   ? { get(k,f){ const v=PODGLAD.d[k]; return v===undefined||v===null?f:String(v); }, set(k,v){ PODGLAD.d[k]=String(v); } }
-  : { get(k,f){try{const v=localStorage.getItem(k);return v===null?f:v}catch(e){return f}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){ pamiecPelna(k); }} };
-/* przeglądarka daje stronie ok. 5 MB; bez tego ostrzeżenia zapis po cichu by się nie udał */
+  : { get(k,f){try{const v=localStorage.getItem(k);return v===null?f:v}catch(e){return f}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){ pamiecZa(k,v); }} };
+/* przeglądarka daje stronie ok. 5 mln znaków. Gdy brakuje miejsca, notatki (największe) przechodzą do pamięci plików „orbita-stan”
+   (znacznik notesDuze, wczytuje je js/06), a reszta, w tym kolejka zmian czekających na Arkusz, mieści się jak dotąd. */
+const STAN_CACHE='orbita-stan', STAN_URL=location.origin+'/__stan/notatki'; let stanCo=null, stanT=null;
+const stanZapisz = () => { const v=stanCo; stanT=null; if(v!==null&&window.caches) caches.open(STAN_CACHE).then(c=>c.put(STAN_URL,new Response(v))).catch(()=>pamiecPelna('notesState')); };
+function pamiecZa(k,v){
+  const odloz=t=>{ stanCo=t; if(!stanT) stanT=setTimeout(stanZapisz,800); localStorage.removeItem('notesState'); localStorage.setItem('notesDuze','1'); };   /* stara, niepełna wersja notatek nie zostaje */
+  try{ if(k==='notesState') return odloz(v); const n=localStorage.getItem('notesState'); if(n!==null){ odloz(n); localStorage.setItem(k,v); return; } }catch(e){}
+  pamiecPelna(k); }
+addEventListener('pagehide',()=>{ if(stanT){ clearTimeout(stanT); stanZapisz(); } });
 let pamiecOst=0; function pamiecPelna(k){ if(Date.now()-pamiecOst<6e5||typeof snipToast!=='function') return; pamiecOst=Date.now(); snipToast(`Pamięć przeglądarki jest pełna, nie zapisało się: ${k}. Dane w Arkuszu są bezpieczne, usuń duże notatki lub zdjęcia z nich.`); }
 
 /* ——— małe ikony SVG zamiast emoji (wyglądają tak samo na Windowsie i telefonie) ———
